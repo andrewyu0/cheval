@@ -1,1 +1,8 @@
-const fs=require('fs'),vm=require('vm');global.document={getElementById:()=>({getContext:()=>null,hidden:true,textContent:''})};let s=fs.readFileSync('le-cheval.mjs','utf8')+'\n;globalThis.meshData={verts,n:faces.length};';vm.runInThisContext(s);let f=new Float32Array(meshData.verts);fs.writeFileSync('mesh.bin',Buffer.from(f.buffer));console.log(meshData.n,'triangles')
+const fs = require('node:fs');
+const vm = require('node:vm');
+
+global.document = {getElementById: () => ({getContext: () => null, hidden: true, textContent: ''})};
+const source = fs.readFileSync('le-cheval.mjs', 'utf8');
+vm.runInThisContext(source + '\n;globalThis.meshData = {verts, triangleCount};');
+fs.writeFileSync('mesh.bin', Buffer.from(meshData.verts.buffer));
+console.log(meshData.triangleCount, 'triangles');
