@@ -8,3 +8,4 @@ Original private source releases, December 25, 2026 Pacific time (approximate mi
 - **V4 · Separate compressed face volumes using the close side view** · 01:26 PT. Corrected crown orientation, extended the hook, separated cheek flange and added the Face ref camera preset.
 - **V5 · Fill missing cast mass while preserving intentional recesses** · 01:41 PT. Connected lower cowling and cheek core, with retained recesses and narrow flywheel side profile.
 - **V6 · Trace triangular crown and refine proportions against studio view** · 02:01 PT. 18-point traced crown, tapered cowl, higher rear-set supports and reopened negative space.
+- **V7 · Refine reference-aligned geometry and XRAY inspection** · 02:08+ PT. Continuous reverse cowl with integrated planar end, revised diagonal and pendant, and XRAY preset. 273,060 triangles; bounding envelope preserved.
