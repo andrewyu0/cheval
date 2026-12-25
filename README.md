@@ -1,4 +1,4 @@
-# LE CHEVAL
+# [![Le Cheval — close-up of the bronze surface with a wireframe overlay](.github/le-cheval.png)](https://andrewyu.co/cheval/)
 
 *Hand-built by a very large number of matrix multiplications.*
 
@@ -44,6 +44,6 @@ The optional `node scripts/export-mesh.cjs` writes a local, ignored `mesh.bin` f
 
 ## Rights and provenance
 
-The repository links to reference material. It contains no museum photography, video, screenshots, or third-party model files. The Centre Pompidou identifies its 1914 plaster study as public domain and credits the photographs separately. Each linked photograph, video and catalogue remains subject to its own terms. No additional reuse license is granted here for the code or reconstructed mesh.
+The title image shows this viewer with Surface and Wireframe enabled. The repository links to the reference photographs and videos and contains no third-party model files. The Centre Pompidou identifies its 1914 plaster study as public domain and credits the photographs separately. Each linked photograph, video and catalogue remains subject to its own terms. No additional reuse license is granted here for the code or reconstructed mesh.
 
 The first eight commits come directly from the supplied Git bundle. V1–V7 are archived source snapshots replayed by the exporter, followed by documentation and tests. Their commit timestamps reflect that export. [Revisions](REVISIONS.md) records the approximate original release times. Later commits retain the V7 geometry and add viewer improvements.
