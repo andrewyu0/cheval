@@ -399,10 +399,27 @@ if(!gl){err.hidden=false;err.textContent='WebGL unavailable. Use the original ca
  let pa=gl.getAttribLocation(prog,'p'),na=gl.getAttribLocation(prog,'n'),ta=gl.getAttribLocation(prog,'tone'),un={};for(let x of ['right','up','forward','aspect','shift','zoom','clay','wire','lineLight'])un[x]=gl.getUniformLocation(prog,x);
  function buf(data){let b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);return b}
  let b=buf(verts),l=buf(lines),floor=[];for(let i=-6;i<=6;i++){let q=i*.25;floor.push(-1.5,-.762,q,1.5,-.762,q,q,-.762,-1.5,q,-.762,1.5)}let g=buf(new Float32Array(floor));
- let yaw=-.59,pitch=.10,zoom=.97,pan=[0,0],wire=false,solid=true,clay=false,spin=false,grid=false,dirty=true,last=0;
- const $=id=>document.getElementById(id), mark=()=>dirty=true;
+ let yaw=-.59,pitch=.10,zoom=.97,pan=[0,0],wire=false,solid=true,clay=false,spin=false,grid=false;
+ let queued = false, last = 0;
+ function mark() {
+   if (queued) return;
+   queued = true;
+   requestAnimationFrame(tick);
+ }
+ function tick(time) {
+   queued = false;
+   if (spin) {
+     if (last) yaw += Math.min(.05, (time - last) / 1000) * .35;
+     last = time;
+     mark();
+   } else {
+     last = 0;
+   }
+   if (canvas.width && canvas.height) draw();
+ }
+ const $=id=>document.getElementById(id);
  function attrs(data,line=false){gl.bindBuffer(gl.ARRAY_BUFFER,data);gl.enableVertexAttribArray(pa);gl.vertexAttribPointer(pa,3,gl.FLOAT,false,line?12:28,0);if(line){gl.disableVertexAttribArray(na);gl.vertexAttrib3f(na,0,1,0);gl.disableVertexAttribArray(ta);gl.vertexAttrib1f(ta,0)}else{gl.enableVertexAttribArray(na);gl.vertexAttribPointer(na,3,gl.FLOAT,false,28,12);gl.enableVertexAttribArray(ta);gl.vertexAttribPointer(ta,1,gl.FLOAT,false,28,24)}}
- function draw(){let f=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)],r=[Math.cos(yaw),0,-Math.sin(yaw)],u=norm(cross(f,r)),ar=canvas.width/canvas.height;gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(.955,.947,.925,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.uniform3fv(un.right,r);gl.uniform3fv(un.up,u);gl.uniform3fv(un.forward,f);gl.uniform2f(un.aspect,Math.min(1,1/ar),Math.min(1,ar));gl.uniform2fv(un.shift,pan);gl.uniform1f(un.zoom,zoom);gl.uniform1f(un.clay,clay?1:0);gl.uniform1f(un.wire,0);if(solid){attrs(b);if(wire)gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1);gl.drawArrays(gl.TRIANGLES,0,verts.length/7);gl.disable(gl.POLYGON_OFFSET_FILL);}if(wire){gl.uniform1f(un.wire,1);gl.uniform1f(un.lineLight,solid?1:0);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);attrs(l,true);gl.drawArrays(gl.LINES,0,lines.length/3);gl.disable(gl.BLEND)}if(grid){gl.uniform1f(un.wire,1);gl.uniform1f(un.lineLight,0);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);attrs(g,true);gl.drawArrays(gl.LINES,0,floor.length/3);gl.disable(gl.BLEND)}dirty=false}
+ function draw(){let f=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)],r=[Math.cos(yaw),0,-Math.sin(yaw)],u=norm(cross(f,r)),ar=canvas.width/canvas.height;gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(.955,.947,.925,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.uniform3fv(un.right,r);gl.uniform3fv(un.up,u);gl.uniform3fv(un.forward,f);gl.uniform2f(un.aspect,Math.min(1,1/ar),Math.min(1,ar));gl.uniform2fv(un.shift,pan);gl.uniform1f(un.zoom,zoom);gl.uniform1f(un.clay,clay?1:0);gl.uniform1f(un.wire,0);if(solid){attrs(b);if(wire)gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1);gl.drawArrays(gl.TRIANGLES,0,verts.length/7);gl.disable(gl.POLYGON_OFFSET_FILL);}if(wire){gl.uniform1f(un.wire,1);gl.uniform1f(un.lineLight,solid?1:0);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);attrs(l,true);gl.drawArrays(gl.LINES,0,lines.length/3);gl.disable(gl.BLEND)}if(grid){gl.uniform1f(un.wire,1);gl.uniform1f(un.lineLight,0);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);attrs(g,true);gl.drawArrays(gl.LINES,0,floor.length/3);gl.disable(gl.BLEND)}}
  function fit(){let rect=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);if(rect.width){canvas.width=Math.round(rect.width*d);canvas.height=Math.round(rect.height*d);mark()}}
  function pressed(id,v){$(id).setAttribute('aria-pressed',String(v))}
  let xrayPrior=null;
@@ -420,13 +437,56 @@ if(!gl){err.hidden=false;err.textContent='WebGL unavailable. Use the original ca
  $('horse-front').onclick=()=>view(-.59,.10);$('horse-back').onclick=()=>view(PI-.32,.19);$('horse-side').onclick=()=>view(.10,.07);$('horse-top').onclick=()=>view(.91,1.38);
  $('horse-favorite').onclick=()=>{view(2.05,-.12);zoom=2.45;pan=[.02,-.80];mark()};$('horse-scoop').onclick=()=>view(1.01,.18);$('horse-face').onclick=()=>{view(.43,.035);zoom=1.85;pan=[-.15,-.48];mark()};
  $('horse-spin').onclick=()=>{spin=!spin;pressed('horse-spin',spin);mark()};$('horse-wire').onclick=()=>{wire=!wire;pressed('horse-wire',wire);syncXray(true)};$('horse-surface').onclick=()=>{solid=!solid;pressed('horse-surface',solid);syncXray(true)};$('horse-clay').onclick=()=>{clay=!clay;pressed('horse-clay',clay);mark()};$('horse-grid').onclick=()=>{grid=!grid;pressed('horse-grid',grid);syncXray(true)};
- let pts=new Map(),prior=null;function local(e){let r=canvas.getBoundingClientRect();return [2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height]}
- function zoomAt(v,x,y){let old=zoom;zoom=clamp(zoom*v,.5,16);let ratio=zoom/old;pan=[x+(pan[0]-x)*ratio,y+(pan[1]-y)*ratio];mark()}
- canvas.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();let [x,y]=local(e);zoomAt(Math.exp(-e.deltaY*.009),x,y)},{passive:false});
- canvas.addEventListener('pointerdown',e=>{stop();canvas.setPointerCapture(e.pointerId);pts.set(e.pointerId,local(e));prior=null});
- canvas.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;let old=pts.get(e.pointerId),cur=local(e);pts.set(e.pointerId,cur);if(pts.size===1){if(e.shiftKey||e.buttons===2){pan=add(pan,sub(cur,old))}else{yaw-=(cur[0]-old[0])*2.6;pitch=clamp(pitch-(cur[1]-old[1])*2,-1.5,1.5)}}else{let [a,b]=[...pts.values()],m=mix(a,b,.5),d=Math.hypot(...sub(a,b));if(prior){pan=add(pan,sub(m,prior.m));zoomAt(d/Math.max(.001,prior.d),...m)}prior={m,d}}mark()});
- for(let event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,e=>{pts.delete(e.pointerId);prior=null});
+ const pointers = new Map();
+ function local(x, y, rect = canvas.getBoundingClientRect()) {
+   return [2 * (x - rect.left) / rect.width - 1, 1 - 2 * (y - rect.top) / rect.height];
+ }
+ function zoomAt(factor, x, y) {
+   const old = zoom;
+   zoom = clamp(zoom * factor, .5, 16);
+   const ratio = zoom / old;
+   pan = [x + (pan[0] - x) * ratio, y + (pan[1] - y) * ratio];
+   mark();
+ }
+ canvas.addEventListener('wheel', e => {
+   if (!e.ctrlKey && !e.metaKey) return;
+   e.preventDefault();
+   zoomAt(Math.exp(-e.deltaY * .009), ...local(e.clientX, e.clientY));
+ }, {passive: false});
+ canvas.addEventListener('pointerdown', e => {
+   if (pointers.size >= 2) return;
+   stop();
+   canvas.setPointerCapture(e.pointerId);
+   pointers.set(e.pointerId, [e.clientX, e.clientY]);
+ });
+ canvas.addEventListener('pointermove', e => {
+   const old = pointers.get(e.pointerId);
+   if (!old) return;
+   const cur = [e.clientX, e.clientY];
+   const rect = canvas.getBoundingClientRect();
+   const delta = sub(local(...cur, rect), local(...old, rect));
+   if (pointers.size === 2) {
+     // Pinch distances are in CSS pixels. Only the midpoint and pan are in clip space.
+     const [a, b] = pointers.values();
+     const other = a === old ? b : a;
+     const before = Math.hypot(...sub(old, other));
+     const after = Math.hypot(...sub(cur, other));
+     pan = add(pan, mul(delta, .5));
+     zoomAt(before > 0 ? after / before : 1, ...local(...mix(cur, other, .5), rect));
+   } else if (e.shiftKey || e.buttons === 2) {
+     pan = add(pan, delta);
+   } else {
+     yaw -= delta[0] * 2.6;
+     pitch = clamp(pitch - delta[1] * 2, -1.5, 1.5);
+   }
+   pointers.set(e.pointerId, cur);
+   mark();
+ });
+ for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+   canvas.addEventListener(event, e => pointers.delete(e.pointerId));
+ }
  canvas.addEventListener('contextmenu',e=>e.preventDefault());canvas.addEventListener('keydown',e=>{let got=true;if(e.key==='ArrowLeft')yaw-=.12;else if(e.key==='ArrowRight')yaw+=.12;else if(e.key==='ArrowUp')pitch=clamp(pitch+.12,-1.5,1.5);else if(e.key==='ArrowDown')pitch=clamp(pitch-.12,-1.5,1.5);else if(e.key==='+')zoomAt(1.12,0,0);else if(e.key==='-')zoomAt(.89,0,0);else got=false;if(got){e.preventDefault();stop();mark()}});
  $('horse-full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('horse-lab').requestFullscreen()}catch{ $('horse-lab').classList.toggle('expanded');fit()}};document.addEventListener('fullscreenchange',fit);
- new ResizeObserver(fit).observe(canvas);fit();requestAnimationFrame(function tick(t){if(spin){yaw+=Math.min(.05,(t-last)/1000||0)*.35;mark()}last=t;if(dirty&&canvas.width)draw();requestAnimationFrame(tick)});
+ new ResizeObserver(fit).observe(canvas);
+ fit();
 }
