@@ -63,10 +63,10 @@ capLoft([[-.23,.18,.17,.03,.24],[-.12,.23,.16,.064,.26],[.03,.26,.105,.105,.28],
 // Rear bell/cowling: oval mouth faces diagonally left and toward near side;
 // the outer opening is genuinely unfilled, with a lipped interior wall.
 const hoodRows=[
- [-.49,.91,.17,.386,.338,-.62,-.12,.77],
- [-.34,1.035,.070,.402,.315,-.48,-.26,.83],
- [-.15,1.145,-.062,.380,.268,-.34,-.34,.88],
- [.018,1.245,-.11,.278,.168,-.23,-.42,.87],
+ [-.49,.91,.135,.386,.338,-.66,-.35,.665],
+ [-.34,1.035,.070,.402,.315,-.59,-.41,.69],
+ [-.15,1.145,-.062,.380,.268,-.48,-.44,.76],
+ [.018,1.245,-.11,.278,.168,-.38,-.45,.81],
  [.127,1.262,-.075,.159,.073,-.06,-.44,.90],
 ];
 function hood(s,t,inside=false){
@@ -79,6 +79,60 @@ function hood(s,t,inside=false){
 surface((s,t)=>hood(s,t),66,104,.008);surface((s,t)=>hood(s,1-t,true),66,104,-.045);
 for(let j=0;j<104;j++){let u=j/104,v=(j+1)/104;quad(hood(0,u),hood(0,v),hood(0,v,true),hood(0,u,true),.006);quad(hood(1,u),hood(1,u,true),hood(1,v,true),hood(1,v),-.013)}
 for(let j=0;j<66;j++)for(let t of [0,1])quad(hood(j/66,t),hood((j+1)/66,t),hood((j+1)/66,t,true),hood(j/66,t,true),-.02);
+// V5: the near-side cowling is not simply a cutaway cylinder. In
+// the project's matched side reference its lower side is one broad, tapered bronze
+// web flowing down towards the diagonal blade and up behind the cheek. Use
+// the exact lower edge of the hood as the upper boundary of the joining mass.
+const bellyRows=[
+ [-.484,.650,.266],[-.375,.535,.306],[-.229,.407,.317],
+ [-.100,.302,.313],[.006,.312,.283],[.135,.671,.214],[.228,.905,.151]
+];
+function belly(s,t){
+ let top=hood(s,0),bottom=spline(bellyRows,s),tangent=norm(sub(top,hood(s,.006)));
+ let ca=add(top,mul(tangent,Math.min(.17,Math.hypot(...sub(top,bottom))*.36))),cb=add(bottom,[.025,.09,.012]),u=1-t;
+ let p=add(add(mul(top,u*u*u),mul(ca,3*u*u*t)),add(mul(cb,3*u*t*t),mul(bottom,t*t*t)));
+ p[2]+=(.026+.045*Math.sin(PI*s))*Math.pow(Math.sin(PI*t),2);
+ p[0]-=.021*(1-s)*Math.pow(Math.sin(PI*t),2);
+ return p;
+}
+thickPatch(belly,66,70,[.032,.007,-.067],.009);
+// Volume behind the visible near-side web forms the broad central core.
+// Sections run from the diagonal support/plinth to the heel of the cowl,
+// then taper up into the lower cheek. Deliberately stop before the rear
+// flywheel mouth; the deliberate triangular lower reverse gap remains.
+const coreRows=[
+ [-.245,.424,.025,.101,.139],
+ [-.204,.515,.020,.154,.190],
+ [-.134,.655,.010,.196,.203],
+ [-.040,.790,-.010,.236,.224],
+ [.035,.933,-.006,.230,.221],
+ [.153,1.043,-.021,.166,.161],
+ [.216,1.125,-.028,.113,.116]
+];
+function core(s,t){
+ let [x,y,z,w,d]=spline(coreRows,s),a=TAU*t,c=Math.cos(a),q=Math.sin(a);
+ return [x+w*superc(c,.45)+.021*Math.sin(PI*s)*q,
+ y+.024*Math.sin(PI*s)*c,
+ z+d*superc(q,.51)];
+}
+surface(core,70,84,-.008,true);
+for(let t of [0,1])for(let j=0;j<84;j++)tri(spline(coreRows,t).slice(0,3),core(t,j/84),core(t,(j+1)/84),null,null,null,-.008);
+// The front side cowl joins to the massive behind-frame saddle without
+// closing the frame-and-shaft recess; body rises behind, rather than through,
+// the opening in the annular cheek.
+const saddleRows=[
+ [.100,.832,.025,.125,.128],
+ [.171,.930,.012,.161,.159],
+ [.258,1.008,.005,.139,.156],
+ [.352,1.047,-.005,.121,.142],
+ [.413,1.042,-.011,.082,.096]
+];
+function cheekSaddle(s,t){
+ let [x,y,z,h,w]=spline(saddleRows,s),a=TAU*t;
+ return [x,y+h*superc(Math.cos(a),.43),z+w*superc(Math.sin(a),.62)];
+}
+surface(cheekSaddle,52,76,-.020,true);
+for(let t of [0,1])for(let j=0;j<76;j++)tri(spline(saddleRows,t).slice(0,3),cheekSaddle(t,j/76),cheekSaddle(t,(j+1)/76),null,null,null,-.020);
 // A broad reverse shield sharing the lower-rear edge of the hood.
 // The top boundary is the hood itself, in a single interpolated surface.
 function shield(s,t){
@@ -105,9 +159,9 @@ surface(blade,52,54,.010,true);
 for(let q of [0,1])for(let j=0;j<54;j++)tri(spline(bladeRows,q).slice(0,3),blade(q,j/54),blade(q,(j+1)/54),null,null,null,-.003);
 // In the same oblique plane as the rear cowling mouth, a recessed thick
 // flywheel with a flat cast rim and three unequal, curved/block-like spokes.
-const rear=[-.49,.91,.17],ax=[-.62,-.12,.77],[ru,rv,rn]=localBasis(ax),rc=add(rear,mul(rn,-.065));
+const rear=[-.49,.91,.135],ax=[-.66,-.35,.665],[ru,rv,rn]=localBasis(ax),rc=add(rear,mul(rn,-.065));
 const circle=(r,ry=r)=>Array.from({length:16},(_,i)=>[r*Math.cos(i*TAU/16),ry*Math.sin(i*TAU/16)]);
-castFrame(rc,ax,circle(.308,.298),circle(.236,.227),.152,.006);
+castFrame(rc,ax,circle(.308,.298),circle(.234,.224),.194,.006,true);
 castDisc(add(rc,mul(rn,-.095)),ax,.237,.068,-.063,.226);
 let hub=add(add(rc,mul(rv,-.069)),mul(ru,-.051));
 function gearBar(a,b,w0,w1,d0,d1,tone){rod(layerPoint(rc,ru,rv,rn,a,.006),layerPoint(rc,ru,rv,rn,b,.034),w0,w1,d0,d1,tone,.12)}
@@ -115,6 +169,17 @@ gearBar([-.19,.12],[.125,.07],.067,.057,.057,.06,-.002);
 gearBar([-.05,-.08],[.18,-.112],.052,.043,.055,.045,-.018);
 gearBar([-.16,-.04],[-.205,.161],.051,.068,.048,.055,-.008);
 castDisc(add(hub,mul(rn,.055)),ax,.087,.11,.012);
+// Lower rear heel beneath the wheel: a thick curved continuation of the
+// rear bell and blade. The wall begins on the *lower* outer annulus only,
+// so the original open wheel recess and spokes remain visually accessible.
+function rearHeel(s,t){
+ let a=-2.70+2.05*s,ringPoint=layerPoint(rc,ru,rv,rn,[.305*Math.cos(a),.294*Math.sin(a)],-.052);
+ let b=spline(bladeRows,.08+.57*s).slice(0,3),p=mix(ringPoint,b,t);
+ p[0]-=.046*Math.sin(PI*t)*(1-s);
+ p[2]-=.054*Math.sin(PI*t)+.07*t;
+ return p;
+}
+thickPatch(rearHeel,44,46,[.040,-.025,-.035],-.008);
 // Deep asymmetric folded upper head. Points are measured as qualitative
 // silhouette landmarks in the same-cast side and frontal photographs: the
 // outer lip is NOT planar, its near wall is broad, its far wall thin.
@@ -169,6 +234,30 @@ for(let t of [0,1])for(let j=0;j<52;j++)tri(spline(bridgeRows,t).slice(0,3),brid
 // The underside rail is a shallow bow with a beveled edge and an open
 // tapered gap above it; distinct from the pendulous hook.
 thickPatch((u,v)=>{let z=-.183+.366*v,x=.415-.040*Math.sin(PI*v)+.020*u,y=.813+.110*u+.021*Math.sin(PI*v);return [x,y,z]},32,56,[-.025,.007,0],-.004);
+// V5: source near-side and favorite underside show a curved triangular wedge
+// between the cheek frame and pendant, continuous beneath the crown. Form
+// the inner web as a broad cast surface with a raked lower ridge, behind
+// the thin outer flange so the different visible planes remain identifiable.
+const chinTop=[
+ [.287,1.081,.118],[.391,1.132,.137],[.516,1.116,.144],
+ [.632,1.072,.103],[.713,1.009,.066]
+];
+const chinBottom=[
+ [.292,.925,.083],[.412,.842,.129],[.507,.822,.164],
+ [.600,.893,.124],[.678,.944,.059]
+];
+function chinWeb(s,t){
+ let a=spline(chinTop,s),b=spline(chinBottom,s),p=mix(a,b,t);
+ p[2]+=.041*Math.sin(PI*t)*Math.sin(PI*s);
+ p[0]+=.018*Math.sin(PI*t)*Math.sin(PI*s);
+ return p;
+}
+thickPatch(chinWeb,56,58,[.012,.006,-.086],-.009);
+// Folded inner downward triangular face: bridges the chin to the short
+// transverse rail and joins the pendant root behind the visible near flange.
+poly([[.348,1.087,.018],[.582,1.092,.013],[.698,1.000,.032],[.646,.922,.034],
+ [.527,.819,.076],[.412,.842,.058],[.405,1.011,-.118],[.555,.998,-.116],
+ [.614,.935,-.080],[.513,.852,-.063]],[[0,1,2,3,4,5],[0,5,9,6],[0,6,7,1],[1,7,8,2],[2,8,3],[3,8,9,4],[4,9,5],[6,9,8,7]],-.014);
 // Two folded plates rising toward the crown. The near plate is strongly
 // triangular in side profile with a knife-like lower tip.
 // In the close side photo this is a separate triangular flange to
