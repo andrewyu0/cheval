@@ -389,8 +389,15 @@ for (let i = 0; i < triangleCount; i++) {
   }
 }
 faces.length = 0;
-info.textContent=triangleCount.toLocaleString()+' triangles · 153.0 × 149.9 × 95.9 cm (catalogue envelope) · interpreted geometry';
-if(!gl){err.hidden=false;err.textContent='WebGL unavailable. Use the original cast photographs below.'}else{
+info.textContent = 'V7 · ' + triangleCount.toLocaleString('en-US') + ' triangles · 153 × 149.9 × 95.9 cm (W × H × D)';
+const statusLine = document.getElementById('horse-status');
+if (!gl) {
+  statusLine.hidden = true;
+  err.hidden = false;
+  canvas.tabIndex = -1;
+  for (const control of document.querySelectorAll('#horse-lab button')) control.disabled = true;
+  err.textContent = 'WebGL is unavailable. Open Study notes for the reconstruction and links to the original works.';
+} else {
  const vert='precision mediump float;attribute vec3 p,n;attribute float tone;uniform vec3 right,up,forward;uniform vec2 aspect,shift;uniform float zoom;varying vec3 N,P;varying float T;void main(){P=p;N=n;T=tone;vec3 v=vec3(dot(p,right),dot(p,up),dot(p,forward));gl_Position=vec4(v.xy*aspect*zoom+shift,-v.z*.28,1.);}';
  const frag='precision mediump float;uniform vec3 right,up,forward;uniform float clay,wire,lineLight;varying vec3 N,P;varying float T;void main(){if(wire>.5){gl_FragColor=mix(vec4(.23,.24,.24,.11),vec4(.88,.90,.88,.44),lineLight);return;}vec3 n=normalize(N);if(!gl_FrontFacing)n=-n;vec3 eye=forward;vec3 r=reflect(-eye,n);float key=max(0.,dot(n,normalize(vec3(-.5,.85,.55))));float fill=max(0.,dot(n,normalize(vec3(.65,.4,-.75))));float soft=pow(max(0.,dot(r,normalize(vec3(-.65,.9,.42)))),9.);float strip=pow(max(0.,dot(r,normalize(vec3(.7,.7,-.45)))),19.);float sky=smoothstep(-.28,.65,r.y);float rim=pow(1.-abs(dot(n,eye)),3.);float pat=sin(P.x*107.1+sin(P.y*187.3)*2.)*sin(P.z*183.1+P.x*53.8)*.007+sin(P.x*29.3+P.z*19.3)*sin(P.y*31.1+P.x*6.)*.010;vec3 base=vec3(.118,.112,.091)+T;float room=pow(max(0.,dot(r,normalize(vec3(-.1,.76,-.64)))),6.);float gallery=pow(max(0.,dot(r,normalize(vec3(.22,.24,-.95)))),6.);vec3 metal=base*(.57+key*.58+fill*.35)+vec3(.13,.116,.092)*sky+vec3(.87,.85,.79)*soft+vec3(.48,.45,.40)*strip+vec3(.17,.15,.12)*room+vec3(.19,.20,.19)*gallery+rim*.045+pat;if(T<-.052)metal*=.57;vec3 matte=vec3(.54,.54,.53)*(.38+.68*key+.22*fill)+T+pat;gl_FragColor=vec4(mix(metal,matte,clay),1.);}';
  window.addEventListener('error',e=>{err.hidden=false;err.textContent='3D renderer: '+e.message});
@@ -415,12 +422,27 @@ if(!gl){err.hidden=false;err.textContent='WebGL unavailable. Use the original ca
    } else {
      last = 0;
    }
-   if (canvas.width && canvas.height) draw();
+   if (canvas.width && canvas.height) {
+     draw();
+     const percent = Math.round(100 * zoom / .97) + '%';
+     if ($('zoom-level').textContent !== percent) $('zoom-level').textContent = percent;
+     statusLine.hidden = solid || wire;
+     if (!statusLine.hidden) statusLine.textContent = 'Turn on Surface or Wireframe to see the sculpture.';
+   }
  }
  const $=id=>document.getElementById(id);
  function attrs(data,line=false){gl.bindBuffer(gl.ARRAY_BUFFER,data);gl.enableVertexAttribArray(pa);gl.vertexAttribPointer(pa,3,gl.FLOAT,false,line?12:28,0);if(line){gl.disableVertexAttribArray(na);gl.vertexAttrib3f(na,0,1,0);gl.disableVertexAttribArray(ta);gl.vertexAttrib1f(ta,0)}else{gl.enableVertexAttribArray(na);gl.vertexAttribPointer(na,3,gl.FLOAT,false,28,12);gl.enableVertexAttribArray(ta);gl.vertexAttribPointer(ta,1,gl.FLOAT,false,28,24)}}
  function draw(){let f=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)],r=[Math.cos(yaw),0,-Math.sin(yaw)],u=norm(cross(f,r)),ar=canvas.width/canvas.height;gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(.955,.947,.925,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.uniform3fv(un.right,r);gl.uniform3fv(un.up,u);gl.uniform3fv(un.forward,f);gl.uniform2f(un.aspect,Math.min(1,1/ar),Math.min(1,ar));gl.uniform2fv(un.shift,pan);gl.uniform1f(un.zoom,zoom);gl.uniform1f(un.clay,clay?1:0);gl.uniform1f(un.wire,0);if(solid){attrs(b);if(wire)gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1);gl.drawArrays(gl.TRIANGLES,0,verts.length/7);gl.disable(gl.POLYGON_OFFSET_FILL);}if(wire){gl.uniform1f(un.wire,1);gl.uniform1f(un.lineLight,solid?1:0);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);attrs(l,true);gl.drawArrays(gl.LINES,0,lines.length/3);gl.disable(gl.BLEND)}if(grid){gl.uniform1f(un.wire,1);gl.uniform1f(un.lineLight,0);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);attrs(g,true);gl.drawArrays(gl.LINES,0,floor.length/3);gl.disable(gl.BLEND)}}
- function fit(){let rect=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);if(rect.width){canvas.width=Math.round(rect.width*d);canvas.height=Math.round(rect.height*d);mark()}}
+ function fit() {
+   const rect = canvas.getBoundingClientRect();
+   const d = Math.min(devicePixelRatio || 1, 2);
+   const width = Math.round(rect.width * d), height = Math.round(rect.height * d);
+   if (width && height && (canvas.width !== width || canvas.height !== height)) {
+     canvas.width = width;
+     canvas.height = height;
+   }
+   mark();
+ }
  function pressed(id,v){$(id).setAttribute('aria-pressed',String(v))}
  let xrayPrior=null;
  const xrayActive=()=>!solid&&wire&&grid;
@@ -431,17 +453,60 @@ if(!gl){err.hidden=false;err.textContent='WebGL unavailable. Use the original ca
    pressed('horse-surface',solid);pressed('horse-wire',wire);pressed('horse-grid',grid);syncXray();
  };
 
- function stop(){spin=false;pressed('horse-spin',false)}
- function view(a,b){yaw=a; pitch=b;pan=[0,0];zoom=.97;stop();mark()}
- $('horse-reset').onclick=()=>{view(-.59,.10);wire=clay=grid=false;solid=true;pressed('horse-surface',true);for(let k of ['wire','clay','grid'])pressed('horse-'+k,false);syncXray(true)};
- $('horse-front').onclick=()=>view(-.59,.10);$('horse-back').onclick=()=>view(PI-.32,.19);$('horse-side').onclick=()=>view(.10,.07);$('horse-top').onclick=()=>view(.91,1.38);
- $('horse-favorite').onclick=()=>{view(2.05,-.12);zoom=2.45;pan=[.02,-.80];mark()};$('horse-scoop').onclick=()=>view(1.01,.18);$('horse-face').onclick=()=>{view(.43,.035);zoom=1.85;pan=[-.15,-.48];mark()};
- $('horse-spin').onclick=()=>{spin=!spin;pressed('horse-spin',spin);mark()};$('horse-wire').onclick=()=>{wire=!wire;pressed('horse-wire',wire);syncXray(true)};$('horse-surface').onclick=()=>{solid=!solid;pressed('horse-surface',solid);syncXray(true)};$('horse-clay').onclick=()=>{clay=!clay;pressed('horse-clay',clay);mark()};$('horse-grid').onclick=()=>{grid=!grid;pressed('horse-grid',grid);syncXray(true)};
+ const views = {
+   front: [-.59, .10],
+   back: [PI - .32, .19],
+   side: [.10, .07],
+   top: [.91, 1.38],
+   scoop: [1.01, .18],
+   favorite: [2.05, -.12, 2.45, [.02, -.80]],
+   face: [.43, .035, 1.85, [-.15, -.48]],
+ };
+ let activeView = 'front';
+ function selectView(id) {
+   if (id === activeView) return;
+   if (activeView) pressed('horse-' + activeView, false);
+   if (id) pressed('horse-' + id, true);
+   activeView = id;
+ }
+ function stop() {
+   spin = false;
+   pressed('horse-spin', false);
+ }
+ function view(id) {
+   [yaw, pitch, zoom = .97, pan = [0, 0]] = views[id];
+   selectView(id);
+   stop();
+   mark();
+ }
+ for (const id of Object.keys(views)) $('horse-' + id).onclick = () => view(id);
+ $('horse-reset').onclick = () => {
+   view('front');
+   wire = clay = grid = false;
+   solid = true;
+   pressed('horse-surface', true);
+   for (const key of ['wire', 'clay', 'grid']) pressed('horse-' + key, false);
+   syncXray(true);
+ };
+ $('horse-spin').onclick = () => {
+   spin = !spin;
+   selectView(null);
+   pressed('horse-spin', spin);
+   mark();
+ };
+ $('horse-wire').onclick = () => { wire = !wire; pressed('horse-wire', wire); syncXray(true) };
+ $('horse-surface').onclick = () => { solid = !solid; pressed('horse-surface', solid); syncXray(true) };
+ $('horse-clay').onclick = () => { clay = !clay; pressed('horse-clay', clay); mark() };
+ $('horse-grid').onclick = () => { grid = !grid; pressed('horse-grid', grid); syncXray(true) };
+ $('zoom-in').onclick = () => zoomAt(1.2, 0, 0);
+ $('zoom-out').onclick = () => zoomAt(1 / 1.2, 0, 0);
+
  const pointers = new Map();
  function local(x, y, rect = canvas.getBoundingClientRect()) {
    return [2 * (x - rect.left) / rect.width - 1, 1 - 2 * (y - rect.top) / rect.height];
  }
  function zoomAt(factor, x, y) {
+   selectView(null);
    const old = zoom;
    zoom = clamp(zoom * factor, .5, 16);
    const ratio = zoom / old;
@@ -462,6 +527,7 @@ if(!gl){err.hidden=false;err.textContent='WebGL unavailable. Use the original ca
  canvas.addEventListener('pointermove', e => {
    const old = pointers.get(e.pointerId);
    if (!old) return;
+   selectView(null);
    const cur = [e.clientX, e.clientY];
    const rect = canvas.getBoundingClientRect();
    const delta = sub(local(...cur, rect), local(...old, rect));
@@ -485,8 +551,50 @@ if(!gl){err.hidden=false;err.textContent='WebGL unavailable. Use the original ca
  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
    canvas.addEventListener(event, e => pointers.delete(e.pointerId));
  }
- canvas.addEventListener('contextmenu',e=>e.preventDefault());canvas.addEventListener('keydown',e=>{let got=true;if(e.key==='ArrowLeft')yaw-=.12;else if(e.key==='ArrowRight')yaw+=.12;else if(e.key==='ArrowUp')pitch=clamp(pitch+.12,-1.5,1.5);else if(e.key==='ArrowDown')pitch=clamp(pitch-.12,-1.5,1.5);else if(e.key==='+')zoomAt(1.12,0,0);else if(e.key==='-')zoomAt(.89,0,0);else got=false;if(got){e.preventDefault();stop();mark()}});
- $('horse-full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('horse-lab').requestFullscreen()}catch{ $('horse-lab').classList.toggle('expanded');fit()}};document.addEventListener('fullscreenchange',fit);
+ canvas.addEventListener('contextmenu', e => e.preventDefault());
+ canvas.addEventListener('keydown', e => {
+   if (e.ctrlKey || e.metaKey || e.altKey) return;
+   switch (e.key) {
+     case 'ArrowLeft': yaw -= .12; break;
+     case 'ArrowRight': yaw += .12; break;
+     case 'ArrowUp': pitch = clamp(pitch + .12, -1.5, 1.5); break;
+     case 'ArrowDown': pitch = clamp(pitch - .12, -1.5, 1.5); break;
+     case '+': case '=': zoomAt(1.12, 0, 0); break;
+     case '-': zoomAt(1 / 1.12, 0, 0); break;
+     default: return;
+   }
+   e.preventDefault();
+   selectView(null);
+   stop();
+   mark();
+ });
+
+ const lab = $('horse-lab'), full = $('horse-full');
+ let expanded = false;
+ function updateFull() {
+   const active = expanded || document.fullscreenElement === lab;
+   const label = active ? 'Exit fullscreen' : 'Fullscreen';
+   $('full-label').textContent = label;
+   full.title = label;
+   full.setAttribute('aria-label', label);
+   fit();
+ }
+ function expand(value) {
+   expanded = value;
+   lab.classList.toggle('expanded', value);
+   $('notes-open').disabled = value;
+   updateFull();
+ }
+ full.onclick = async () => {
+   if (expanded) return expand(false);
+   if (document.fullscreenElement === lab) return document.exitFullscreen();
+   try { await lab.requestFullscreen() }
+   catch { expand(true) }
+ };
+ document.addEventListener('fullscreenchange', updateFull);
+ document.addEventListener('keydown', e => {
+   if (e.key === 'Escape' && expanded) expand(false);
+ });
  new ResizeObserver(fit).observe(canvas);
  fit();
 }

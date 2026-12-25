@@ -1,2 +1,121 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LE CHEVAL · 3D study</title><link rel="stylesheet" href="./style.css"></head><body><main><header><h1>LE CHEVAL</h1><p>Raymond Duchamp-Villon · 1914 / monumental cast 1966 · study V7</p></header><p class="horse-copy"><strong>What this does:</strong> A reference-based procedural sculpture study, not a scan. <strong>How to try it:</strong> Drag to orbit. Pinch or Ctrl/⌘-scroll to zoom. Shift-drag or two fingers pan. Use the view and material controls to inspect the reconstruction. Surface off + Wireframe on exposes the mesh edges. XRAY switches directly to edge-only geometry with grid.</p><div class="horse-lab" id="horse-lab"><div class="horse-stage"><canvas id="horse-canvas" tabindex="0" aria-label="Interactive sculpture; drag to rotate or arrow keys, plus and minus to zoom"></canvas><div id="horse-error" class="horse-error" hidden></div></div>
-<div class="horse-control"><button id="horse-front">View A</button><button id="horse-back">Reverse</button><button id="horse-side">Side</button><button id="horse-top">Above</button><button id="horse-scoop">Open scoop</button><button id="horse-favorite">Favorite view</button><button id="horse-face">Face ref</button><button id="horse-spin" aria-pressed="false">Rotate</button><button id="horse-clay" aria-pressed="false">Clay</button><button id="horse-surface" aria-pressed="true">Surface</button><button id="horse-wire" aria-pressed="false">Wireframe</button><button id="horse-grid" aria-pressed="false">Grid</button><button id="horse-xray" aria-pressed="false" title="Edge-only mesh and grid; click again to restore">XRAY</button><button id="horse-reset">Reset</button><button id="horse-full">Fullscreen</button></div><p id="horse-meta" class="horse-meta">Photographic-reference reconstruction · not a museum scan</p></div><section><h2>Reference evidence</h2><p>Catalogue envelope normalized to the <a href="https://emuseum.mfah.org/objects/975/the-large-horse">Houston bronze</a>. Compare the <a href="https://www.youtube.com/watch?v=JAe14gwSvIU">Chicago walkaround</a> and <a href="https://www.centrepompidou.fr/fr/ressources/oeuvre/ce96Ea">Pompidou original plaster pieces</a>. Camera/lighting and internal geometry remain inferred. Source photographs are not bundled.</p></section><footer><small>Independent hand-built digital study · V7</small></footer></main><script type="module" src="./le-cheval.mjs"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Le Cheval — Raymond Duchamp-Villon, 1914 · Interactive 3D study</title>
+  <meta name="description" content="Orbit a hand-built reconstruction of Raymond Duchamp-Villon’s Le Cheval. Explore the bronze forms, open spaces and underlying mesh from seven views.">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>Le Cheval</h1>
+    <p class="credit">Raymond Duchamp-Villon <span>1914 · Bronze cast 1966</span></p>
+    <p class="edition">Hand-built 3D study <span>/</span> V7</p>
+    <button id="notes-open" aria-haspopup="dialog" aria-controls="notes">
+      Study notes <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/></svg>
+    </button>
+  </header>
+
+  <div id="horse-lab">
+    <div class="stage">
+      <canvas id="horse-canvas" tabindex="0" aria-label="Le Cheval, interactive sculpture. Drag or use arrow keys to orbit. Use plus and minus to zoom."></canvas>
+      <p id="horse-status" role="status">Preparing the 3D study…</p>
+      <p id="horse-error" role="alert" hidden></p>
+      <noscript>Enable JavaScript and WebGL to explore this study.</noscript>
+    </div>
+    <section class="views" aria-labelledby="views-title">
+      <h2 id="views-title">Viewpoints</h2>
+      <button id="horse-front" aria-pressed="true"><span>01</span>View A</button>
+      <button id="horse-back" aria-pressed="false"><span>02</span>Reverse</button>
+      <button id="horse-side" aria-pressed="false"><span>03</span>Side</button>
+      <button id="horse-top" aria-pressed="false"><span>04</span>Above</button>
+      <button id="horse-scoop" aria-pressed="false"><span>05</span>Open scoop</button>
+      <button id="horse-favorite" aria-pressed="false"><span>06</span>Favorite<span class="wide"> view</span></button>
+      <button id="horse-face" aria-pressed="false"><span>07</span>Face ref</button>
+      <button id="horse-spin" aria-pressed="false">
+	<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 15c-4.2-.8-6-2.3-6-4 0-2.3 4.5-4 10-4s10 1.7 10 4-4 4-9.5 4m3-3-3 3 3 3"/></svg>
+	Rotate
+      </button>
+    </section>
+    <section class="display" aria-labelledby="display-title">
+      <h2 id="display-title">Display</h2>
+      <button id="horse-surface" aria-pressed="true">
+	<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5m-9 5v10"/><path d="M12 12v10l9-5V7z" fill="currentColor"/></svg>
+	Surface
+      </button>
+      <button id="horse-wire" aria-pressed="false">
+	<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5m-9 5v10M3 7l9 15 9-15H3"/></svg>
+	Wireframe
+      </button>
+      <button id="horse-clay" aria-pressed="false">
+	<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M6 16c6.5 2 12-3 11-10m-9 14c7 0 13-6 12-12"/></svg>
+	Clay
+      </button>
+      <button id="horse-grid" aria-pressed="false">
+	<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 5h12l4 14H2zM10 5 9 19m5-14 1 14M5 9h14M4 13h16"/></svg>
+	Grid
+      </button>
+      <button id="horse-xray" aria-pressed="false" title="Edges and grid only. Select again to restore the previous display.">
+	<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M2 12h20"/><circle cx="12" cy="12" r="5.5"/></svg>
+	XRAY
+      </button>
+    </section>
+
+    <div class="toolbar" role="group" aria-label="Camera controls">
+      <div class="zoom">
+	<button id="zoom-out" aria-label="Zoom out" title="Zoom out">
+	  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
+	</button>
+	<output id="zoom-level" aria-label="Zoom">100%</output>
+	<button id="zoom-in" aria-label="Zoom in" title="Zoom in">
+	  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>
+	</button>
+      </div>
+      <p class="help desktop">Drag to orbit <span>·</span> Ctrl / ⌘ + scroll to zoom <span>·</span> Shift + drag to pan</p>
+      <p class="help touch">Drag to orbit <span>·</span> Pinch to zoom <span>·</span> Two fingers to pan</p>
+      <button id="horse-reset">
+	<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.3 8.3 0 1 1 1 7"/></svg>
+	Reset
+      </button>
+      <button id="horse-full" aria-label="Fullscreen" title="Fullscreen">
+	<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg>
+	<span id="full-label">Fullscreen</span>
+      </button>
+    </div>
+  </div>
+</main>
+
+<dialog id="notes" aria-labelledby="notes-title">
+  <form method="dialog">
+    <h2 id="notes-title">Study notes</h2>
+    <button aria-label="Close study notes" autofocus>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></svg>
+    </button>
+  </form>
+  <p>Raymond Duchamp-Villon’s <i>Le Cheval</i> (1914) comes into focus from the side. Try <b>Reverse</b> to follow the broad sweep of the back, then <b>View A</b> to look into the recessed wheel.</p>
+  <p>This independent, hand-built reconstruction draws on photographs of several casts. The 1966 Houston bronze sets the overall dimensions. The depth, interior forms and lighting are inferred. The model uses no museum scan data and does not reproduce any one cast exactly.</p>
+  <p id="horse-meta">V7 · Reference-based 3D study</p>
+  <h3>Controls</h3>
+  <p>Drag or use the arrow keys to orbit. Pinch, press + or −, or hold Ctrl or ⌘ and scroll to zoom. Shift-drag or move two fingers to pan.</p>
+  <p>Combine <b>Surface</b> and <b>Wireframe</b> to see edges on the bronze. <b>XRAY</b> shows the edges and ground grid. Select it again to restore your display.</p>
+  <h3>References</h3>
+  <ul>
+    <li><a href="https://emuseum.mfah.org/objects/975/the-large-horse">Museum of Fine Arts, Houston</a> · The Large Horse</li>
+    <li><a href="https://www.youtube.com/watch?v=JAe14gwSvIU">Smarthistory</a> · Chicago walkaround</li>
+    <li><a href="https://www.moma.org/collection/works/81482">MoMA</a> · The Horse</li>
+    <li><a href="https://walkerart.org/collections/artworks/le-grand-cheval-the-large-horse">Walker Art Center</a> · Le grand cheval</li>
+    <li><a href="https://www.centrepompidou.fr/fr/ressources/oeuvre/ce96Ea">Centre Pompidou</a> · Plaster study</li>
+    <li><a href="https://commons.wikimedia.org/wiki/File:Raymond_duchamp-villon,_cavallo,_1914,_01.jpg">Sailko, Wikimedia Commons</a> · Chicago photograph</li>
+  </ul>
+  <footer><a href="https://github.com/andrewyu0/cheval">Source on GitHub ↗</a></footer>
+</dialog>
+<script>
+  const notes = document.getElementById('notes');
+  document.getElementById('notes-open').onclick = () => notes.showModal();
+</script>
+<script type="module" src="./le-cheval.mjs"></script>
+</body>
+</html>

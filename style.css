@@ -1,1 +1,266 @@
-*{box-sizing:border-box}html{color-scheme:light}body{margin:0;background:#faf9f7;color:#161616;font:15px/1.55 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,monospace}main{max-width:1150px;margin:auto;padding:clamp(12px,3vw,36px)}header{border-bottom:1px solid #aaa;padding-bottom:10px;margin-bottom:15px}h1{font-size:clamp(24px,4vw,43px);letter-spacing:.05em;margin:0}header p{margin:0;color:#585858}.horse-copy{max-width:78ch}.horse-stage{position:relative;border:1px solid #999;background:#f4f2ef}#horse-canvas{width:100%;height:clamp(300px,58vw,720px);display:block;touch-action:none;outline-offset:-3px}.horse-error{position:absolute;left:12px;top:12px;background:white;padding:10px;border:1px solid #000}.horse-control{display:flex;flex-wrap:wrap;gap:5px;padding:7px 0}button{font:inherit;min-height:42px;border:1px solid #888;border-radius:3px;background:white;color:inherit;padding:7px 10px;cursor:pointer}button[aria-pressed=true]{background:#222;color:white}button:focus-visible{outline:2px solid #333;outline-offset:2px}.horse-meta{font-size:13px;color:#555;margin:5px 0 12px}.horse-lab:fullscreen,.horse-lab.expanded{width:100%;height:100%;background:#f4f2ef;display:flex;flex-direction:column;padding:10px}.horse-lab.expanded{position:fixed;inset:0;z-index:100}.horse-lab:fullscreen .horse-stage,.horse-lab.expanded .horse-stage{flex:1;min-height:0}.horse-lab:fullscreen #horse-canvas,.horse-lab.expanded #horse-canvas{height:100%}section{margin:20px 0;border-top:1px solid #aaa;padding-top:10px}section h2{font-size:1.05em;margin:0 0 6px}a{color:inherit}small{color:#555}@media(max-width:600px){button{font-size:13px}main{padding:10px}#horse-canvas{height:54vh;min-height:280px}}
+:root {
+  --paper: #f4f1ec;
+  --ink: #26251f;
+  --muted: #66635d;
+  --rule: #c5c0b7;
+  --accent: #a23b1c;
+  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --gutter: clamp(24px, 4vw, 88px);
+  --rail: clamp(138px, 12vw, 190px);
+  color: var(--ink);
+  background: var(--paper);
+  font: 15px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+* { box-sizing: border-box }
+body, h1, h2, h3, p { margin: 0 }
+main, #horse-lab {
+  padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--gutter), env(safe-area-inset-right));
+}
+main {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+header {
+  display: flex;
+  align-items: center;
+  padding: max(24px, env(safe-area-inset-top)) 0 24px;
+  border-bottom: 1px solid var(--ink);
+}
+h1 {
+  text-transform: uppercase;
+  font: 400 clamp(40px, 4.7vw, 80px)/1 "Times New Roman", Times, serif;
+  letter-spacing: -.04em;
+  margin-left: -.04em;
+  white-space: nowrap;
+}
+.credit {
+  border-left: 1px solid var(--rule);
+  margin-left: 2.1vw;
+  padding-left: 2.1vw;
+  font-size: 16px;
+}
+.credit span { display: block; color: var(--muted); font-size: 14px }
+.edition, section h2, dialog h3 {
+  font: 500 11px/1.4 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  color: var(--muted);
+}
+.edition { margin-left: auto }
+.edition span { color: var(--accent); margin: 0 4px }
+button {
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0;
+  gap: 9px;
+  touch-action: manipulation;
+}
+svg { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; fill: none }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+#notes-open { margin-left: clamp(20px, 3.5vw, 65px) }
+#horse-lab {
+  flex: 1;
+  display: grid;
+  grid-template-columns: var(--rail) minmax(0, 1fr) var(--rail);
+  grid-template-rows: minmax(452px, 1fr) auto;
+  grid-template-areas: "views stage display" "tools tools tools";
+  padding-inline: 0;
+  background: var(--paper);
+}
+.stage { grid-area: stage; position: relative; min-width: 0 }
+canvas { position: absolute; width: 100%; height: 100%; touch-action: none; cursor: grab }
+canvas:active { cursor: grabbing }
+.stage p, noscript {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(90%, 360px);
+  text-align: center;
+  color: var(--muted);
+  pointer-events: none;
+}
+noscript, #horse-error { background: var(--paper); padding: 12px }
+section { align-self: center }
+.views { grid-area: views; padding-right: 10% }
+.display { grid-area: display; padding-left: 10% }
+section h2 {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 9px;
+}
+section button {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: clamp(44px, 5.5vh, 62px);
+  gap: 0;
+}
+section button[aria-pressed="true"] { color: var(--accent); font-weight: 600 }
+section button[aria-pressed="true"]::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin-left: auto;
+  background: currentColor;
+}
+.views button span:first-child {
+  width: 34px;
+  text-align: left;
+  font: 12px var(--mono);
+  color: var(--muted);
+}
+.views button[aria-pressed="true"] span { color: inherit }
+.wide { white-space: pre }
+section svg { margin-right: 14px }
+#horse-spin { border-top: 1px solid var(--rule); margin-top: 9px; padding-top: 9px }
+.toolbar {
+  grid-area: tools;
+  border-top: 1px solid var(--ink);
+  display: flex;
+  align-items: center;
+  min-height: 78px;
+  padding: 10px 0 max(10px, env(safe-area-inset-bottom));
+  gap: 28px;
+  position: relative;
+}
+.zoom { margin-right: auto; display: flex; align-items: center; margin-left: -12px }
+.zoom button, dialog button { width: 44px }
+output { min-width: 5ch; font: 14px var(--mono); text-align: center }
+.help {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+.help span { margin: 0 6px }
+.touch { display: none }
+@media (pointer: coarse) {
+  .desktop { display: none }
+  .touch { display: block }
+}
+@media (hover: hover) {
+  button:hover, a:hover { color: var(--accent) }
+}
+#horse-lab:is(:fullscreen, .expanded) {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: env(safe-area-inset-top) max(var(--gutter), env(safe-area-inset-right)) 0 max(var(--gutter), env(safe-area-inset-left));
+  overflow: auto;
+}
+body:has(.expanded, dialog[open]) { overflow: hidden }
+dialog {
+  width: min(92vw, 560px);
+  max-height: 86vh;
+  max-height: 86dvh;
+  background: var(--paper);
+  color: inherit;
+  border: 1px solid var(--ink);
+  padding: 0 clamp(20px, 4vw, 36px) 26px;
+  line-height: 1.55;
+  overscroll-behavior: contain;
+}
+dialog::backdrop { background: #25231e70 }
+dialog form {
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 14px;
+  border-bottom: 1px solid var(--ink);
+}
+dialog h2 { font: 34px "Times New Roman", Times, serif; letter-spacing: -.04em }
+dialog button { margin-right: -12px }
+dialog p, dialog ul { margin: 14px 0 0 }
+dialog ul { list-style: none; padding: 0 }
+dialog li { margin-block: 6px }
+dialog h3, dialog footer { border-top: 1px solid var(--rule); margin-top: 22px; padding-top: 18px }
+a { color: inherit; text-underline-offset: 3px }
+#horse-meta { font: 12px/1.6 var(--mono); color: var(--muted) }
+
+@media (max-width: 1210px) {
+  .wide { display: none }
+}
+@media (max-width: 1060px) {
+  .edition { display: none }
+  #notes-open { margin-left: auto }
+  .help { font-size: 12px }
+  .help span { margin: 0 2px }
+  .toolbar { gap: 15px }
+  section button { font-size: 14px }
+  .views button span:first-child { width: 27px }
+  section svg { margin-right: 9px }
+}
+@media (min-width: 536px) and (max-width: 850px) and (orientation: landscape) {
+  .help { display: none }
+}
+@media (max-width: 850px) and (orientation: portrait), (max-width: 535px) {
+  :root { --gutter: 16px }
+  header { position: relative; display: block; padding: max(16px, env(safe-area-inset-top)) 0 13px }
+  h1 { font-size: clamp(32px, 9vw, 48px) }
+  .credit { font-size: 13px; padding: 0; margin: 6px 0 0; border: none }
+  .credit span { display: inline; font-size: inherit }
+  .credit span::before { content: " · " }
+  #notes-open { position: absolute; top: max(9px, env(safe-area-inset-top)); right: 0; font-size: 13px; gap: 5px }
+  #horse-lab {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(224px, 1fr) auto auto auto;
+    grid-template-areas: "stage" "tools" "display" "views";
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .stage { margin-inline: calc(0px - var(--gutter)) }
+  .toolbar { border: none; padding: 0 0 8px; gap: 14px; flex-wrap: wrap; row-gap: 2px; min-height: auto }
+  .toolbar button, output { font-size: 13px }
+  .toolbar button { gap: 5px }
+  .toolbar svg { width: 18px }
+  .help { position: static; transform: none; order: -1; width: 100%; font-size: 12px }
+  section { display: grid; padding: 0; border-top: 1px solid var(--rule) }
+  section h2, .views button span, section button[aria-pressed="true"]::after { display: none }
+  section button { justify-content: center; font-size: 13px }
+  .display { grid-template-columns: repeat(5, 1fr); padding: 5px 0 }
+  .display button { flex-direction: column; gap: 4px; font-size: 12px; min-height: 58px }
+  .display svg { margin: 0 }
+  .views { grid-template-columns: repeat(4, 1fr); padding: 6px 0 0 }
+  #horse-spin { margin: 0; padding: 0; border: 0 }
+  #horse-spin svg { margin-right: 4px }
+  #horse-lab:is(:fullscreen, .expanded) { padding-bottom: max(12px, env(safe-area-inset-bottom)) }
+}
+@media (max-width: 375px) {
+  :root { --gutter: 12px }
+  .credit, .help, section button { font-size: 11.5px }
+  .toolbar { gap: 6px }
+  #full-label { display: none }
+  #horse-full { width: 44px }
+}
+@media (orientation: landscape) and (min-width: 536px) and (max-height: 620px) {
+  :root { --gutter: 18px; --rail: 126px }
+  header { padding: 7px 0 }
+  h1 { font-size: 30px }
+  .credit, .credit span, button { font-size: 13px }
+  #horse-lab { grid-template-rows: minmax(220px, 1fr) auto }
+  section h2, .help, .wide { display: none }
+  section button { min-height: clamp(28px, calc((100dvh - 106px) / 8), 44px); font-size: 13px }
+  #horse-spin { padding-top: 0; margin-top: 0 }
+  .toolbar { min-height: 46px; padding-block: 0 }
+}
+@media (orientation: landscape) and (min-width: 536px) and (max-height: 350px) {
+  header { padding: 2px 0 }
+  .credit, .credit span { font-size: 12px }
+  #notes-open { min-height: 38px }
+  section button { min-height: 28px }
+}

@@ -1,10 +1,15 @@
 const vm=require('vm'),fs=require('fs'),assert=require('assert');
-const els={}, events={};
+const {test} = require('node:test');
+const els={}, events={}, documentEvents={};
 let frames = 0;
 let bufdata=[],draws=[],attributes=[],uniforms={},raf;
 const gl=new Proxy({getShaderParameter:()=>true,getProgramParameter:()=>true,getAttribLocation:(_p,name)=>({p:0,n:1,tone:2})[name],getUniformLocation:(_p,name)=>name,createBuffer:()=>({}),createShader:()=>({}),createProgram:()=>({}),bufferData:(_k,v)=>{assert(v instanceof Float32Array);assert(v.every(Number.isFinite));bufdata.push(v.length)},drawArrays:(...a)=>draws.push(a),vertexAttribPointer:(...a)=>attributes.push(a),TRIANGLES:4,LINES:1,uniform1f:(n,v)=>{assert(Number.isFinite(v));uniforms[n]=v},uniform2f:(n,...v)=>{assert(v.every(Number.isFinite));uniforms[n]=v},uniform2fv:(n,v)=>{assert(v.every(Number.isFinite));uniforms[n]=[...v]},uniform3fv:(n,v)=>{assert(v.every(Number.isFinite));uniforms[n]=[...v]}},{get:(o,k)=>k in o?o[k]:(typeof k==='string'&&k.toUpperCase()===k?1:()=>{})});
 const mk=id=>els[id]??={id,hidden:true,textContent:'',getContext:()=>gl,getBoundingClientRect:()=>({width:1100,height:650,left:0,top:0}),setAttribute(k,v){this[k]=v},addEventListener(type, handler){events[type] = handler},setPointerCapture(){},classList:{toggle(){}}};
-globalThis.document={getElementById:mk,addEventListener(){}};
+const html = fs.readFileSync('index.html', 'utf8');
+for (const [, id, value] of html.matchAll(/<button id="([^"]+)"[^>]* aria-pressed="(true|false)"/g)) {
+  mk(id).setAttribute('aria-pressed', value);
+}
+globalThis.document={getElementById:mk,addEventListener(type, handler){documentEvents[type]=handler}};
 globalThis.window={addEventListener(){}};
 globalThis.devicePixelRatio=1;globalThis.ResizeObserver=class{observe(){}};
 globalThis.requestAnimationFrame=fn=>{frames++;raf=fn};
@@ -88,7 +93,85 @@ assert.notDeepStrictEqual(uniforms.forward, home);
 events.keydown({key:'ArrowDown', preventDefault(){}});
 assert.strictEqual(mk('horse-spin')['aria-pressed'], 'false');
 raf(460);
-const html=fs.readFileSync('index.html','utf8');
 for(const id of ['horse-canvas','horse-lab','horse-meta','horse-error','horse-favorite','horse-face','horse-xray','horse-surface','horse-wire','horse-grid'])assert(html.includes('id="'+id+'"'));
 assert(!/data:image|chatgpt\.site|CONVO NODE|ARTIFACTS INDEX/.test(html));
-console.log(JSON.stringify({triangles:geometry.triangleCount,dimensions:geometry.extent,tests:'finite geometry, exact catalogue envelope, presets, independent surface/mesh, XRAY and restoration, private-content exclusion pass'},null,2))
+
+test('Every camera preset is selectable and manual movement clears its indicator', () => {
+  const ids = ['front', 'back', 'side', 'top', 'scoop', 'favorite', 'face'];
+  const angles = new Set();
+  for (const id of ids) {
+    mk('horse-' + id).onclick();
+    raf(500);
+    angles.add(uniforms.forward.join(','));
+    for (const key of ids) {
+      assert.strictEqual(mk('horse-' + key)['aria-pressed'], String(id === key));
+    }
+  }
+  assert.strictEqual(angles.size, 7);
+  events.keydown({key:'ArrowRight', preventDefault(){}});
+  assert.strictEqual(mk('horse-face')['aria-pressed'], 'false');
+});
+
+test('Zoom buttons keep the readout in sync and reset restores View A', () => {
+  mk('horse-reset').onclick();
+  raf(520);
+  assert.strictEqual(mk('horse-front')['aria-pressed'], 'true');
+  assert.strictEqual(mk('zoom-level').textContent, '100%');
+  mk('zoom-in').onclick();
+  raf(540);
+  near(uniforms.zoom, .97 * 1.2);
+  assert.strictEqual(mk('zoom-level').textContent, '120%');
+  mk('zoom-out').onclick();
+  raf(560);
+  near(uniforms.zoom, .97);
+  assert.strictEqual(mk('zoom-level').textContent, '100%');
+});
+
+test('Hidden layers show a recovery hint and XRAY preserves that choice', () => {
+  mk('horse-reset').onclick();
+  mk('horse-surface').onclick();
+  raf(580);
+  assert.strictEqual(mk('horse-status').hidden, false);
+  mk('horse-xray').onclick();
+  raf(600);
+  assert.strictEqual(mk('horse-status').hidden, true);
+  mk('horse-xray').onclick();
+  raf(620);
+  assert.strictEqual(mk('horse-status').hidden, false);
+  mk('horse-reset').onclick();
+  raf(640);
+  assert.strictEqual(mk('horse-status').hidden, true);
+});
+
+test('Fullscreen updates its label and supports Escape without native fullscreen', async () => {
+  const full = mk('horse-full'), lab = mk('horse-lab');
+  let expanded = false;
+  lab.classList.toggle = (name, value) => {
+    assert.strictEqual(name, 'expanded');
+    expanded = value;
+  };
+  await full.onclick();
+  assert(expanded);
+  assert.strictEqual(full['aria-label'], 'Exit fullscreen');
+  documentEvents.keydown({key:'Escape'});
+  assert(!expanded);
+  assert.strictEqual(full['aria-label'], 'Fullscreen');
+  lab.requestFullscreen = () => { document.fullscreenElement = lab };
+  document.exitFullscreen = () => { document.fullscreenElement = null };
+  await full.onclick();
+  documentEvents.fullscreenchange();
+  assert.strictEqual(full['aria-label'], 'Exit fullscreen');
+  await full.onclick();
+  documentEvents.fullscreenchange();
+  assert.strictEqual(full['aria-label'], 'Fullscreen');
+});
+
+test('Every renderer control exists once and runtime assets are relative', () => {
+  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
+  assert.strictEqual(new Set(ids).size, ids.length);
+  for (const id of Object.keys(els)) assert(ids.includes(id), 'Missing ' + id);
+  const assets = [...html.matchAll(/<(?:script|link) [^>]*(?:src|href)="([^"]+)"/g)].map(m => m[1]);
+  assert.deepStrictEqual(assets.sort(), ['./icon.svg', './le-cheval.mjs', './style.css']);
+  for (const file of assets) assert(fs.existsSync(file));
+  assert(!/@import|url\(/i.test(fs.readFileSync('style.css', 'utf8')));
+});
