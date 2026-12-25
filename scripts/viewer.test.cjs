@@ -175,3 +175,19 @@ test('Every renderer control exists once and runtime assets are relative', () =>
   for (const file of assets) assert(fs.existsSync(file));
   assert(!/@import|url\(/i.test(fs.readFileSync('style.css', 'utf8')));
 });
+
+test('The public viewer exposes a self-hosted link preview without JavaScript', () => {
+  const head = html.split('</head>')[0];
+  const tags = Object.fromEntries([...head.matchAll(/<meta property="og:([^"]+)" content="([^"]+)"/g)]
+    .map(([, name, value]) => [name, value]));
+  assert.strictEqual(tags.url, 'https://andrewyu.co/cheval/');
+  assert.match(tags.title, /Le Cheval/);
+  assert(tags.description && tags['image:alt']);
+  assert.strictEqual(tags['image:type'], 'image/jpeg');
+  assert.strictEqual(tags['image:width'], '1200');
+  assert.strictEqual(tags['image:height'], '627');
+  assert.strictEqual(tags.image, tags.url + 'le-cheval-preview.jpg');
+  const image = fs.readFileSync('le-cheval-preview.jpg');
+  assert.strictEqual(image.readUInt16BE(0), 0xffd8);
+  assert(image.length < 5_000_000);
+});
