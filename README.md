@@ -1,8 +1,10 @@
 # LE CHEVAL
 
+*Hand-built by a very large number of matrix multiplications.*
+
 [Open the interactive study](https://andrewyu.co/cheval/) · [View the history](https://github.com/andrewyu0/cheval/commits/main/)
 
-A hand-built 3D study of Raymond Duchamp-Villon’s *Le Cheval* (*The Horse*, 1914). The viewer draws 273,060 triangles from the V7 source in [le-cheval.mjs](le-cheval.mjs). There are no runtime libraries, remote assets, or build steps.
+An interactive, procedural 3D study of Raymond Duchamp-Villon’s *Le Cheval* (*The Horse*, 1914). When the page loads, JavaScript builds the V7 mesh of 273,060 triangles from curves, outlines and cross-sections defined in [le-cheval.mjs](le-cheval.mjs). There are no runtime libraries, remote assets, or build steps.
 
 The reconstruction uses photographs of several casts. The 1966 Houston bronze sets the bounding dimensions of the model at 1.53035 × 1.4986 × 0.95885 m in x/y/z order (width, height, depth). The internal forms, camera angles and lighting are inferred. This independent study uses no museum scan data and does not reproduce any cast exactly. [Reconstruction notes](RECONSTRUCTION.md) describe the individual forms and assumptions.
 
