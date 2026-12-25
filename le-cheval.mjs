@@ -53,8 +53,8 @@ function thickPatch(fn,U,V,offset,tone=.0){
 }
 // Compact six-sided heavy bronze base: broad back, clipped front corners.
 // The raked upper face is visibly part of the same casting.
-const baseOutline=[[-.53,-.37],[.31,-.40],[.47,-.24],[.47,.23],[.28,.43],[-.25,.46],[-.53,.31]];
-let bottom=baseOutline.map(([x,z])=>[x,0,z]),top=baseOutline.map(([x,z],i)=>[x,.14+.055*Math.max(0,-x)+.045*Math.max(0,z),z]);
+const baseOutline=[[-.53,-.37],[.33,-.42],[.46,-.25],[.43,.26],[.25,.46],[-.26,.46],[-.54,.29]];
+let bottom=baseOutline.map(([x,z])=>[x,0,z]),top=baseOutline.map(([x,z],i)=>[x,.14+.060*Math.max(0,-x)+.064*Math.max(0,z),z]);
 prism(bottom,top,-.012);
 // A broad asymmetric triangular plinth web, not a pair of detached sticks.
 poly([[-.50,.145,-.34],[.21,.14,-.36],[.23,.16,.31],[-.30,.17,.37],[-.20,.69,-.27],[-.13,.61,.05],[-.10,.37,.24],[-.34,.40,-.06]],[[0,1,4],[0,4,7,3],[1,2,6,5,4],[2,3,7,6],[4,5,6,7],[0,3,2,1]],-.005);
@@ -63,14 +63,14 @@ capLoft([[-.23,.18,.17,.03,.24],[-.12,.23,.16,.064,.26],[.03,.26,.105,.105,.28],
 // Rear bell/cowling: oval mouth faces diagonally left and toward near side;
 // the outer opening is genuinely unfilled, with a lipped interior wall.
 const hoodRows=[
- [-.49,.91,.17,.386,.365,-.62,-.12,.77],
- [-.34,1.045,.075,.401,.350,-.48,-.26,.83],
- [-.15,1.145,-.035,.375,.28,-.34,-.34,.88],
- [.035,1.245,-.12,.289,.184,-.15,-.48,.86],
- [.15,1.255,-.08,.218,.12,-.03,-.51,.86],
+ [-.49,.91,.17,.386,.338,-.62,-.12,.77],
+ [-.34,1.035,.070,.402,.315,-.48,-.26,.83],
+ [-.15,1.145,-.062,.380,.268,-.34,-.34,.88],
+ [.025,1.26,-.11,.303,.193,-.23,-.42,.87],
+ [.18,1.30,-.075,.220,.10,-.06,-.44,.90],
 ];
 function hood(s,t,inside=false){
- let [x,y,z,w,h,nx,ny,nz]=spline(hoodRows,s),[u,v,n]=localBasis([nx,ny,nz]),a=(-.49+t*(PI+1.42)),b=inside?.038:0;
+ let [x,y,z,w,h,nx,ny,nz]=spline(hoodRows,s),[u,v,n]=localBasis([nx,ny,nz]),a=(-.64+t*(4.08-.46*s+.64)),b=inside?.038:0;
  // subtle asymmetry: thick right/lower shell forms the tapered drooping corner
  const radial=1+.025*Math.cos(3*a+.2),q=[(w-b)*Math.cos(a)*radial,(h-b)*Math.sin(a)];
  let pt=layerPoint([x,y,z],u,v,n,q,inside?-.015:0);
@@ -79,102 +79,137 @@ function hood(s,t,inside=false){
 surface((s,t)=>hood(s,t),66,104,.008);surface((s,t)=>hood(s,1-t,true),66,104,-.045);
 for(let j=0;j<104;j++){let u=j/104,v=(j+1)/104;quad(hood(0,u),hood(0,v),hood(0,v,true),hood(0,u,true),.006);quad(hood(1,u),hood(1,u,true),hood(1,v,true),hood(1,v),-.013)}
 for(let j=0;j<66;j++)for(let t of [0,1])quad(hood(j/66,t),hood((j+1)/66,t),hood((j+1)/66,t,true),hood(j/66,t,true),-.02);
-// Massive reverse shield under the cowling; continuous curved silhouette from
-// the rear elliptical shoulder to the pedestal. Concavity is physically lofted.
-// Broad reverse face sculpted in the x/y silhouette, bowing into depth.
-const shieldRows=[
- [-.755,.91,-.35,-.13,1.10,-.315],
- [-.690,.72,-.40,-.11,.80,-.33],
- [-.54,.48,-.39,-.20,.55,-.31],
- [-.38,.28,-.35,-.16,.31,-.29],
- [-.31,.175,-.34,-.09,.17,-.28]
-];
+// A broad reverse shield sharing the lower-rear edge of the hood.
+// The top boundary is the hood itself, in a single interpolated surface.
 function shield(s,t){
- let r=spline(shieldRows,s),a=r.slice(0,3),b=r.slice(3),p=mix(a,b,t);
- p[2]-=.095*Math.sin(PI*t)*(.55+.45*Math.sin(PI*s));
- p[1]-=.035*Math.sin(PI*t)*(1-s);
+ let a=hood(.02+.82*s,1),b=[-.35+.20*s,.185,-.33+.075*s],p=mix(a,b,t);
+ p[0]-=.085*Math.sin(PI*t)*(1-s);p[2]-=.19*Math.pow(Math.sin(PI*t),.8);
+ p[1]-=.045*Math.sin(PI*t)*s;
  return p;
 }
-thickPatch(shield,64,64,[.023,.005,.04],.006);
-// Connect rear upper face to the cowling using a curved rolled shoulder;
-// the seam is a geometric surface, not a free-hanging edge.
-thickPatch((s,t)=>{let a=shield(0,t),b=hood(.22+.68*t,.86);let p=mix(a,b,s);p[2]-=.026*Math.sin(PI*s);return p},38,64,[.028,-.009,.018],-.002);
-// Near-side broad swept blade cast into the pedestal.
-let bladeA=[[-.82,.79,.27],[-.65,.91,.335],[.23,.235,.41],[.19,.155,.35],[.034,.15,.23]];
-let bladeB=bladeA.map(([x,y,z],i)=>[x+.018,y+.012,z-(i<2?.115:.095)]);
-prism(bladeB,bladeA,.008);
+thickPatch(shield,64,78,[.026,-.003,.023],.008);
+// Asymmetric solid trailing cap / rear contour rooted in the base. This is
+// the sculpted reverse plane visible in supplied references 1 and 2.
+const reverseCapRows=[[-.815,.83,-.09],[-.70,.66,-.18],[-.53,.40,-.27],[-.38,.17,-.34]];
+thickPatch((s,t)=>{
+ let top=shield(0,s),back=spline(reverseCapRows,s);let p=mix(back,top,t);
+ p[2]-=.04*Math.sin(PI*t)*Math.sin(PI*s);return p;
+},45,48,[.026,.005,.018],-.007);
+// Broad cast blade: shaped sections give a folded bright rim and a wide
+// uninterrupted oblique face that crosses the flywheel and widens at base.
+const bladeRows=[[-.74,.81,.24,.103,.059],[-.53,.61,.31,.108,.075],[-.24,.38,.35,.129,.085],[.05,.18,.35,.174,.074]];
+function blade(s,t){let [x,y,z,w,d]=spline(bladeRows,s),n=norm([.73,-.68,.14]),u=norm(cross(n,[0,0,1])),v=norm(cross(n,u)),q=TAU*t;
+ return add([x,y,z],add(mul(u,w*superc(Math.cos(q),.17)),mul(v,d*superc(Math.sin(q),.15))));
+}
+surface(blade,52,54,.010,true);
+for(let q of [0,1])for(let j=0;j<54;j++)tri(spline(bladeRows,q).slice(0,3),blade(q,j/54),blade(q,(j+1)/54),null,null,null,-.003);
 // In the same oblique plane as the rear cowling mouth, a recessed thick
 // flywheel with a flat cast rim and three unequal, curved/block-like spokes.
-const rear=[-.49,.91,.17],ax=[-.62,-.12,.77],[ru,rv,rn]=localBasis(ax),rc=add(rear,mul(rn,-.045));
-const circle=(r,ry=r)=>Array.from({length:12},(_,i)=>[r*Math.cos(i*TAU/12),ry*Math.sin(i*TAU/12)]);
-castFrame(rc,ax,circle(.315,.307),circle(.245,.238),.13,.005);
-castDisc(add(rc,mul(rn,-.083)),ax,.243,.06,-.065,.238);
-let hub=add(add(rc,mul(rv,-.054)),mul(ru,-.035));
-for(let j=0;j<3;j++){let a=[.22,2.35,4.65][j],q=add(mul(ru,Math.cos(a)),mul(rv,Math.sin(a))),p=add(rc,mul(rn,.015));rod(add(hub,mul(rn,.016)),add(p,mul(q,.247)),.044,.069,.053,.039,-.005,.17);}
-castDisc(add(hub,mul(rn,.055)),ax,.083,.12,.012);
-// Upper head: an open, asymmetric spoon-like casting, not a closed wedge.
-// The angled opening faces toward nose and slightly upward. Inner concavity
-// is a separately shaped surface, joining a thick elliptical/faceted lip.
-const hn=norm([.81,.56,.055]),hu=[0,0,1],hv=norm(cross(hu,hn)); // hv =(-.56,.81,0)
-const headOuter=[
- [.105,1.235,-.034,.024,.026],[.185,1.275,-.043,.18,.19],[.345,1.295,-.018,.284,.218],[.48,1.242,.007,.31,.237],[.57,1.21,.016,.288,.220]
+const rear=[-.49,.91,.17],ax=[-.62,-.12,.77],[ru,rv,rn]=localBasis(ax),rc=add(rear,mul(rn,-.065));
+const circle=(r,ry=r)=>Array.from({length:16},(_,i)=>[r*Math.cos(i*TAU/16),ry*Math.sin(i*TAU/16)]);
+castFrame(rc,ax,circle(.308,.298),circle(.236,.227),.152,.006);
+castDisc(add(rc,mul(rn,-.095)),ax,.237,.068,-.063,.226);
+let hub=add(add(rc,mul(rv,-.069)),mul(ru,-.051));
+function gearBar(a,b,w0,w1,d0,d1,tone){rod(layerPoint(rc,ru,rv,rn,a,.006),layerPoint(rc,ru,rv,rn,b,.034),w0,w1,d0,d1,tone,.12)}
+gearBar([-.19,.12],[.125,.07],.067,.057,.057,.06,-.002);
+gearBar([-.05,-.08],[.18,-.112],.052,.043,.055,.045,-.018);
+gearBar([-.16,-.04],[-.205,.161],.051,.068,.048,.055,-.008);
+castDisc(add(hub,mul(rn,.055)),ax,.087,.11,.012);
+// Deep asymmetric folded upper head. Points are measured as qualitative
+// silhouette landmarks in the same-cast side and frontal photographs: the
+// outer lip is NOT planar, its near wall is broad, its far wall thin.
+const outerLip=[
+ [.470,1.315,.306],[.327,1.414,.266],[.185,1.487,.167],[.107,1.487,.011],
+ [.163,1.478,-.149],[.272,1.407,-.252],[.445,1.322,-.290],[.596,1.242,-.239],
+ [.711,1.181,-.152],[.779,1.143,.013],[.710,1.151,.201],[.603,1.223,.302]
 ];
-function head(s,t,inner=false){
- let [x,y,z,w,h]=spline(headOuter,s),a=TAU*t;
- // Radius reduction and controlled displacement along the bowl axis create
- // its concave inner wall; same angular correspondence protects thickness.
- let k=inner?1-.2*Math.pow(s,.5):1;
- if(inner){x+=.09*Math.pow(1-s,1.6);y+=.035*Math.pow(1-s,1.6);}
- let q=[w*k*1.04*superc(Math.cos(a),.83)*(1+.045*Math.sin(a)),h*k*1.04*superc(Math.sin(a),.78)];
- let pt=add([x,y,z],add(mul(hu,q[0]),mul(hv,q[1])));
- pt[0]+=.083*s+.052*Math.cos(a)*Math.sin(a)*s+.015*Math.sin(2*a)*s;
- pt[1]+=.035*Math.sin(PI*s)+.055*Math.cos(a)*s+.016*Math.sin(2*a)*s;
- return pt;
+// One continuous shell with thickness: every interior point is evaluated
+// along the identical radial ray as the outer face. The two cannot cross.
+// The near (+z) wall is deliberately thicker; the far lip is narrower.
+const bowlCenter=[.501,1.330,-.016],bn=norm([.77,.635,0]),bu=[0,0,1],bv=norm(cross(bu,bn));
+function radial(t){let q=sub(add(closedSpline(outerLip,t),[.046,.023,0]),bowlCenter);return [dot(q,bu),dot(q,bv),dot(q,bn)]}
+function outerNormalDepth(r,t){let [z,h,x]=radial(t);return -.350+(x+.350)*r*r;}
+function innerR(t){let a=t*TAU;return .80-.17*Math.max(0,Math.cos(a))+.065*Math.max(0,-Math.cos(a));}
+function shellAt(r,t,inner=false){let [z,h,n]=radial(t),q=inner?r*innerR(t):r+.23*Math.sin(PI*r);
+ let dep=inner?(-.086+(n+.086)*r*r+.012):outerNormalDepth(r,t);
+ // very broad gently off-center valley: no conical pinch or separate floor.
+ if(inner)dep+=.019*(1-r*r)*r*Math.cos(TAU*t+.45);
+ return add(bowlCenter,add(mul(bu,z*q),add(mul(bv,h*q),mul(bn,dep))));
 }
-surface((s,t)=>head(s,t),62,104,.012,true);
-// The inner cavity uses one uninterrupted parabolic bowl, with no
-// intersecting floor patch. Its rim matches the interior lip exactly.
-const apertureC=[.653,1.21,.016];
-function bowl(r,t){const q=sub(head(1,t,true),apertureC);return add(apertureC,add(mul(q,r),mul(hn,-.125*(1-r*r))))}
-surface((s,t)=>bowl(s,1-t),62,104,-.025,true);
-surface((s,t)=>{let a=head(1,t),b=head(1,t,true);let p=mix(a,b,s);return add(p,mul(hn,.015*Math.sin(PI*s)))},12,104,.013,true);
-for(let j=0;j<104;j++)tri([.105,1.235,-.034],head(0,j/104,false),head(0,(j+1)/104,false),null,null,null,-.005);
-// Fulcrum forms beneath upper shell. Neck consists of a deep faceted core
-// with a trapezoidal web, curved lower housing and asymmetric center pieces.
-poly([[.10,.84,-.20],[.47,.80,-.205],[.465,1.035,-.16],[.28,1.14,-.10],[.12,.81,.16],[.48,.82,.16],[.465,1.024,.17],[.26,1.11,.15]],[[0,1,2,3],[4,7,6,5],[0,4,5,1],[1,5,6,2],[2,6,7,3],[3,7,4,0]],-.035);
-const nearOuter=[[-.26,-.13],[-.255,.085],[-.16,.195],[.02,.218],[.205,.16],[.247,.045],[.222,-.145],[.09,-.195],[-.13,-.199]];
-const nearInner=[[-.184,-.085],[-.182,.069],[-.107,.138],[.02,.147],[.14,.109],[.165,.038],[.143,-.093],[.059,-.124],[-.082,-.126]];
-const farOuter=[[-.245,-.125],[-.26,.035],[-.19,.171],[-.03,.218],[.13,.198],[.237,.092],[.252,-.074],[.155,-.185],[-.06,-.204]];
-const farInner=[[-.166,-.087],[-.178,.022],[-.126,.121],[-.018,.151],[.087,.137],[.16,.059],[.163,-.05],[.109,-.12],[-.037,-.136]];
-for(const z of [-1,1]){
- const axis=norm([z===1?.10:.29,.028,z]),c=[z===1?.318:.270,.958,z*.195],[u,v,n]=localBasis(axis);
- castFrame(c,axis,z===1?nearOuter:farOuter,z===1?nearInner:farInner,.163,.011);
- castDisc(add(c,mul(n,-.047)),axis,.153,.066,-.047,.144);
- castDisc(add(c,mul(n,.032)),axis,.107,.108,-.004,.101);
- // forward arm: near side steep and rooted into saddle, reverse side diagonal.
- const pivot=add(c,add(mul(v,.041),mul(n,.127)));
- if(z===1){
-  rod([-.06,.24,.296],pivot,.064,.074,.060,.056,.009,.23);
-  castDisc(pivot,axis,.067,.020,.016);
- }else{
-  rod([-.26,.47,-.375],pivot,.079,.061,.057,.056,.01,.23);
-  castDisc(pivot,axis,.062,.022,.006);
-  // thick triangular driving block in the reverse / nose-favorite view
-  poly([[.23,.83,-.34],[.40,.83,-.34],[.48,.93,-.35],[.39,1.07,-.32],[.24,.99,-.31],[.33,.88,-.41]],[[0,1,2,3,4],[0,5,1],[1,5,2],[2,5,3],[3,5,4],[4,5,0]],.005);
- }
+surface((r,t)=>shellAt(.025+.975*r,t),72,128,.015,true);
+surface((r,t)=>shellAt(.025+.975*r,1-t,true),72,128,-.061,true);
+const shellBack=add(bowlCenter,mul(bn,-.350)),shellFloor=add(bowlCenter,mul(bn,-.074));
+for(let j=0;j<128;j++){
+ let a=j/128,b=(j+1)/128;
+ tri(shellBack,shellAt(.025,a),shellAt(.025,b),mul(bn,-1),mul(bn,-1),mul(bn,-1),.013);
+ tri(shellFloor,shellAt(.025,b,true),shellAt(.025,a,true),bn,bn,bn,-.061);
 }
-// Distinct triangular driver forms between cheeks: folded, angled planes.
-poly([[.26,.88,.14],[.47,.82,.27],[.46,1.06,.29],[.33,1.12,.14],[.51,.95,.08],[.51,.79,.05]],[[0,1,2,3],[1,5,4,2],[2,4,3],[0,3,4,5],[0,5,1]],-.012);
-// Pendant at the front curves into an almost hemispherical lower tip; its
-// sides bow but the visible medial ridge is a sharp-ish sculpted fold.
-const pendantRows=[
- [.56,1.028,.010,.119,.075],[.618,1.004,.017,.141,.082],[.646,.963,.005,.123,.058],[.627,.887,-.006,.085,.047],[.576,.849,-.014,.046,.038]
+surface((s,t)=>{let a=shellAt(1,t),b=shellAt(1,t,true),p=mix(a,b,s);
+ return add(p,mul(bn,.012*Math.sin(PI*s)));
+},16,128,.017,true);
+// Lower head and front web: three-dimensional asymmetric connection between
+// cheek castings, with a broad transverse horizontal bridge (photo 7).
+const bridgeRows=[
+ [.245,.792,-.245,.08,.15],[.34,.86,-.13,.105,.16],[.385,.88,.02,.105,.18],[.352,.87,.177,.09,.145],[.29,.875,.245,.065,.10]
 ];
-function pendant(s,t){let [x,y,z,w,d]=spline(pendantRows,s),a=TAU*t;return [x+d*superc(Math.cos(a),.62),y+.015*Math.sin(a)*Math.sin(PI*s),z+w*superc(Math.sin(a),.69)]}
-surface(pendant,42,76,-.002,true);for(let s of [0,1])for(let j=0;j<76;j++)tri(spline(pendantRows,s).slice(0,3),pendant(s,j/76),pendant(s,(j+1)/76),null,null,null,-.012);
-ellipsoid([.581,.849,-.015],[.048,.050,.055],.010);
-// narrow internal gusset visible through the characteristic triangular void.
-rod([-.158,.37,-.04],[.21,.866,-.07],.047,.037,.037,.035,-.028,.19);
+function bridge(s,t){let [x,y,z,d,h]=spline(bridgeRows,s),a=TAU*t;
+ return [x+d*superc(Math.cos(a),.31)+.025*Math.sin(a),y+h*superc(Math.sin(a),.31),z];
+}
+surface(bridge,56,64,-.012,true);for(let t of [0,1])for(let j=0;j<64;j++)tri(spline(bridgeRows,t).slice(0,3),bridge(t,j/64),bridge(t,(j+1)/64),null,null,null,-.013);
+// Nose-facing bridge's transverse face bends downward behind pendant. Wide
+// curved, flat plane and lower crease visible in the project's favorite still.
+thickPatch((u,v)=>{let z=-.235+.47*v,x=.475-.045*Math.sin(PI*v)+.035*u,y=.817+.235*u+.035*Math.sin(PI*v);return [x,y,z]},34,60,[-.046,.012,.002],.001);
+// Under-head folded guard / triangular web, not a planar blank backing.
+poly([[.20,.82,.14],[.414,.782,.239],[.49,.985,.272],[.295,1.113,.144],[.408,.951,.095],[.493,.827,.10]],[[0,1,2,3],[1,5,4,2],[2,4,3],[0,3,4,5],[0,5,1]],-.005);
+poly([[.22,.84,-.15],[.40,.80,-.255],[.484,1.027,-.258],[.31,1.065,-.14],[.486,.951,-.069],[.438,.811,-.063]],[[0,1,2,3],[1,5,4,2],[2,4,3],[0,3,4,5],[0,5,1]],-.018);
+const nearOuter=[[-.245,-.116],[-.239,.09],[-.154,.186],[.014,.206],[.205,.155],[.240,.040],[.219,-.145],[.084,-.195],[-.128,-.193]];
+const nearInner=[[-.161,-.072],[-.177,.068],[-.098,.122],[.015,.140],[.137,.106],[.166,.031],[.139,-.083],[.044,-.121],[-.071,-.115]];
+const farOuter=[[-.245,-.138],[-.266,.024],[-.181,.187],[-.012,.235],[.160,.213],[.261,.102],[.265,-.074],[.168,-.207],[-.061,-.216]];
+const farInner=[[-.151,-.080],[-.169,.012],[-.112,.121],[-.005,.155],[.095,.135],[.173,.060],[.164,-.035],[.109,-.125],[-.041,-.143]];
+function castArm(rows,tone=.012){
+ const fn=(s,t)=>{let [x,y,z,w,d]=spline(rows,s),A=spline(rows,clamp(s+.001,0,1)).slice(0,3),B=spline(rows,clamp(s-.001,0,1)).slice(0,3),n=norm(sub(A,B)),u=norm(cross(n,[0,0,1])),v=norm(cross(n,u)),a=t*TAU;
+ return add([x,y,z],add(mul(u,w*superc(Math.cos(a),.16)),mul(v,d*superc(Math.sin(a),.20))))};
+ surface(fn,50,52,tone,true);for(let q of [0,1])for(let j=0;j<52;j++)tri(spline(rows,q).slice(0,3),fn(q,j/52),fn(q,(j+1)/52),null,null,null,tone);
+}
+// Near cheek, asymmetric cast rim and inset circular eccentric shaft.
+const nearA=norm([.10,.028,1]),nearC=[.318,.982,.217],[nu,nv,nn]=localBasis(nearA);
+castFrame(nearC,nearA,nearOuter,nearInner,.176,.012);
+castDisc(add(nearC,mul(nn,-.055)),nearA,.156,.075,-.038,.145);
+castDisc(add(nearC,add(mul(nn,.038),mul(nv,.017))),nearA,.105,.137,-.001,.099);
+castArm([[-.055,.227,.31,.066,.054],[-.010,.355,.319,.074,.056],[.168,.769,.332,.071,.059],[.295,1.006,.353,.079,.066],[.319,1.023,.353,.040,.043]],.016);
+// Reverse cheek, larger oval casting and distinctly projecting folded
+// pyramid driver seen as a right-hand silhouette in photo 7.
+const farA=norm([.29,.018,-1]),farC=[.300,.974,-.241],[fu,fv,fn]=localBasis(farA);
+castFrame(farC,farA,farOuter,farInner,.20,.015);
+castDisc(add(farC,mul(fn,-.063)),farA,.165,.072,-.045,.158);
+castDisc(add(farC,mul(fn,.018)),farA,.103,.12,-.008,.113);
+castArm([[-.277,.47,-.367,.083,.053],[-.159,.61,-.381,.078,.058],[.126,.855,-.387,.061,.059],[.273,1.021,-.381,.064,.060],[.291,1.03,-.382,.035,.041]],.010);
+// local-coordinate pyramid block: crown apex, upper triangular bevel,
+// pronounced central vertical fold and two inequivalent side planes.
+const driverA=norm([.62,-.045,-.78]),driverC=[.388,.935,-.343],[du,dv,dn]=localBasis(driverA);
+const driverVerts=[
+ [-.127,.071,.025],[.007,.172,.012],[.142,.052,.025],[.120,-.150,.032],[-.108,-.173,.036],
+ [-.075,.023,.145],[.038,.035,.173],[.099,-.125,.136],[-.072,-.165,.129],[.004,.086,.158]
+].map(([a,b,c])=>layerPoint(driverC,du,dv,dn,[a,b],c));
+poly(driverVerts,[[0,1,9,5],[1,2,6,9],[2,3,7,6],[3,4,8,7],[4,0,5,8],[5,9,6],[5,6,7,8],[0,4,3,2,1]],.010);
+// Deeply sculpted taper/hook. Unlike a tiny detached ball, the pendant's
+// asymmetric tapered body descends across the front-left of the head and
+// its hooked end curls into a rounded tip within its own mass.
+const pendRows=[
+ [.576,1.096,.042,.100,.137],[.622,1.064,.037,.119,.147],[.637,1.005,.021,.121,.129],[.616,.913,.027,.101,.100],
+ [.568,.842,.041,.064,.066],[.536,.813,.047,.043,.046],[.519,.829,.045,.035,.034]
+];
+function pendant(s,t){
+ let [x,y,z,d,w]=spline(pendRows,s),a=TAU*t;
+ let qx=d*superc(Math.cos(a),.62),qz=w*superc(Math.sin(a),.67);
+ // longitudinal folded ridge and bulging near plane visible as the wide tusk
+ qx+=.021*Math.sin(PI*s)*Math.cos(2*a+.45);qz+=.026*Math.sin(PI*s)*Math.sin(a+.24);
+ return [x+qx,y+.010*Math.sin(a)*Math.sin(PI*s),z+qz];
+}
+surface(pendant,62,96,.009,true);for(let t of [0,1])for(let j=0;j<96;j++)tri(spline(pendRows,t).slice(0,3),pendant(t,j/96),pendant(t,(j+1)/96),null,null,null,-.009);
+// Lower rounded curl is integrated into the sculpted pendant contour.
+ellipsoid([.534,.825,.045],[.055,.047,.054],.008);
+rod([-.163,.374,-.035],[.217,.869,-.07],.044,.033,.035,.034,-.028,.17);
 // Exact published envelope, not a metric scan: independent axes normalized to collection size.
 const lo=[Infinity,Infinity,Infinity],hi=lo.map(x=>-x);for(const p of meshPts)for(let i=0;i<3;i++){lo[i]=Math.min(lo[i],p[i]);hi[i]=Math.max(hi[i],p[i])}
 const extent=[1.53035,1.4986,.95885],scale=extent.map((e,i)=>e/(hi[i]-lo[i])),center=lo.map((v,i)=>(hi[i]+v)/2);
@@ -182,25 +217,25 @@ const verts=[],lines=[];for(const f of faces){const p=f.slice(0,3).map(v=>v.map(
 info.textContent=faces.length.toLocaleString()+' triangles · 153.0 × 149.9 × 95.9 cm (catalogue envelope) · interpreted geometry';
 if(!gl){err.hidden=false;err.textContent='WebGL unavailable. Use the original cast photographs below.'}else{
  const vert='precision mediump float;attribute vec3 p,n;attribute float tone;uniform vec3 right,up,forward;uniform vec2 aspect,shift;uniform float zoom;varying vec3 N,P;varying float T;void main(){P=p;N=n;T=tone;vec3 v=vec3(dot(p,right),dot(p,up),dot(p,forward));gl_Position=vec4(v.xy*aspect*zoom+shift,-v.z*.28,1.);}';
- const frag='precision mediump float;uniform vec3 right,up,forward;uniform float clay,wire;varying vec3 N,P;varying float T;void main(){if(wire>.5){gl_FragColor=vec4(wire>1.5?vec3(.88,.90,.88):vec3(.23,.24,.24),wire>1.5?.44:.11);return;}vec3 n=normalize(N);if(!gl_FrontFacing)n=-n;vec3 eye=forward;vec3 r=reflect(-eye,n);float key=max(0.,dot(n,normalize(vec3(-.5,.85,.55))));float fill=max(0.,dot(n,normalize(vec3(.65,.4,-.75))));float soft=pow(max(0.,dot(r,normalize(vec3(-.65,.9,.42)))),9.);float strip=pow(max(0.,dot(r,normalize(vec3(.7,.7,-.45)))),19.);float sky=smoothstep(-.28,.65,r.y);float rim=pow(1.-abs(dot(n,eye)),3.);float pat=sin(P.x*137.1+sin(P.y*211.3)*2.)*sin(P.z*203.1+P.x*53.8)*.008;vec3 base=vec3(.109,.105,.088)+T;float room=pow(max(0.,dot(r,normalize(vec3(-.1,.76,-.64)))),6.);vec3 metal=base*(.54+key*.48+fill*.22)+vec3(.105,.097,.078)*sky+vec3(.79,.76,.69)*soft+vec3(.46,.44,.38)*strip+vec3(.14,.12,.10)*room+rim*.045+pat;vec3 matte=vec3(.54,.54,.53)*(.38+.68*key+.22*fill)+T+pat;gl_FragColor=vec4(mix(metal,matte,clay),1.);}';
+ const frag='precision mediump float;uniform vec3 right,up,forward;uniform float clay,wire,lineLight;varying vec3 N,P;varying float T;void main(){if(wire>.5){gl_FragColor=mix(vec4(.23,.24,.24,.11),vec4(.88,.90,.88,.44),lineLight);return;}vec3 n=normalize(N);if(!gl_FrontFacing)n=-n;vec3 eye=forward;vec3 r=reflect(-eye,n);float key=max(0.,dot(n,normalize(vec3(-.5,.85,.55))));float fill=max(0.,dot(n,normalize(vec3(.65,.4,-.75))));float soft=pow(max(0.,dot(r,normalize(vec3(-.65,.9,.42)))),9.);float strip=pow(max(0.,dot(r,normalize(vec3(.7,.7,-.45)))),19.);float sky=smoothstep(-.28,.65,r.y);float rim=pow(1.-abs(dot(n,eye)),3.);float pat=sin(P.x*107.1+sin(P.y*187.3)*2.)*sin(P.z*183.1+P.x*53.8)*.007+sin(P.x*29.3+P.z*19.3)*sin(P.y*31.1+P.x*6.)*.010;vec3 base=vec3(.118,.112,.091)+T;float room=pow(max(0.,dot(r,normalize(vec3(-.1,.76,-.64)))),6.);vec3 metal=base*(.53+key*.62+fill*.29)+vec3(.13,.116,.092)*sky+vec3(.87,.85,.79)*soft+vec3(.48,.45,.40)*strip+vec3(.17,.15,.12)*room+rim*.048+pat;if(T<-.052)metal*=.57;vec3 matte=vec3(.54,.54,.53)*(.38+.68*key+.22*fill)+T+pat;gl_FragColor=vec4(mix(metal,matte,clay),1.);}';
  window.addEventListener('error',e=>{err.hidden=false;err.textContent='3D renderer: '+e.message});
  function sh(type,src){let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
  let prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,vert));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,frag));gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));gl.useProgram(prog);
- let pa=gl.getAttribLocation(prog,'p'),na=gl.getAttribLocation(prog,'n'),ta=gl.getAttribLocation(prog,'tone'),un={};for(let x of ['right','up','forward','aspect','shift','zoom','clay','wire'])un[x]=gl.getUniformLocation(prog,x);
+ let pa=gl.getAttribLocation(prog,'p'),na=gl.getAttribLocation(prog,'n'),ta=gl.getAttribLocation(prog,'tone'),un={};for(let x of ['right','up','forward','aspect','shift','zoom','clay','wire','lineLight'])un[x]=gl.getUniformLocation(prog,x);
  function buf(data){let b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);return b}
  let b=buf(verts),l=buf(lines),floor=[];for(let i=-6;i<=6;i++){let q=i*.25;floor.push(-1.5,-.762,q,1.5,-.762,q,q,-.762,-1.5,q,-.762,1.5)}let g=buf(floor);
  let yaw=-.59,pitch=.10,zoom=.97,pan=[0,0],wire=false,solid=true,clay=false,spin=false,grid=false,dirty=true,last=0;
  const $=id=>document.getElementById(id), mark=()=>dirty=true;
  function attrs(data,line=false){gl.bindBuffer(gl.ARRAY_BUFFER,data);gl.enableVertexAttribArray(pa);gl.vertexAttribPointer(pa,3,gl.FLOAT,false,line?12:28,0);if(line){gl.disableVertexAttribArray(na);gl.vertexAttrib3f(na,0,1,0);gl.disableVertexAttribArray(ta);gl.vertexAttrib1f(ta,0)}else{gl.enableVertexAttribArray(na);gl.vertexAttribPointer(na,3,gl.FLOAT,false,28,12);gl.enableVertexAttribArray(ta);gl.vertexAttribPointer(ta,1,gl.FLOAT,false,28,24)}}
- function draw(){let f=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)],r=[Math.cos(yaw),0,-Math.sin(yaw)],u=norm(cross(f,r)),ar=canvas.width/canvas.height;gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(.955,.947,.925,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.uniform3fv(un.right,r);gl.uniform3fv(un.up,u);gl.uniform3fv(un.forward,f);gl.uniform2f(un.aspect,Math.min(1,1/ar),Math.min(1,ar));gl.uniform2fv(un.shift,pan);gl.uniform1f(un.zoom,zoom);gl.uniform1f(un.clay,clay?1:0);gl.uniform1f(un.wire,0);if(solid){attrs(b);if(wire)gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1);gl.drawArrays(gl.TRIANGLES,0,verts.length/7);gl.disable(gl.POLYGON_OFFSET_FILL);}if(wire){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.uniform1f(un.wire,solid?2:1);attrs(l,true);gl.drawArrays(gl.LINES,0,lines.length/3);gl.disable(gl.BLEND)}if(grid){gl.uniform1f(un.wire,1);attrs(g,true);gl.drawArrays(gl.LINES,0,floor.length/3)}dirty=false}
+ function draw(){let f=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)],r=[Math.cos(yaw),0,-Math.sin(yaw)],u=norm(cross(f,r)),ar=canvas.width/canvas.height;gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(.955,.947,.925,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.uniform3fv(un.right,r);gl.uniform3fv(un.up,u);gl.uniform3fv(un.forward,f);gl.uniform2f(un.aspect,Math.min(1,1/ar),Math.min(1,ar));gl.uniform2fv(un.shift,pan);gl.uniform1f(un.zoom,zoom);gl.uniform1f(un.clay,clay?1:0);gl.uniform1f(un.wire,0);if(solid){attrs(b);if(wire)gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1);gl.drawArrays(gl.TRIANGLES,0,verts.length/7);gl.disable(gl.POLYGON_OFFSET_FILL);}if(wire){gl.uniform1f(un.wire,1);gl.uniform1f(un.lineLight,solid?1:0);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);attrs(l,true);gl.drawArrays(gl.LINES,0,lines.length/3);gl.disable(gl.BLEND)}if(grid){gl.uniform1f(un.wire,1);gl.uniform1f(un.lineLight,0);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);attrs(g,true);gl.drawArrays(gl.LINES,0,floor.length/3);gl.disable(gl.BLEND)}dirty=false}
  function fit(){let rect=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);if(rect.width){canvas.width=Math.round(rect.width*d);canvas.height=Math.round(rect.height*d);mark()}}
  function pressed(id,v){$(id).setAttribute('aria-pressed',String(v))}
  function stop(){spin=false;pressed('horse-spin',false)}
  function view(a,b){yaw=a; pitch=b;pan=[0,0];zoom=.97;stop();mark()}
  $('horse-reset').onclick=()=>{view(-.59,.10);wire=clay=grid=false;solid=true;pressed('horse-surface',true);for(let k of ['wire','clay','grid'])pressed('horse-'+k,false)};
  $('horse-front').onclick=()=>view(-.59,.10);$('horse-back').onclick=()=>view(PI+.30,.12);$('horse-side').onclick=()=>view(.10,.07);$('horse-top').onclick=()=>view(.91,1.38);
- $('horse-favorite').onclick=()=>{view(2.16,-.14);zoom=2.65;pan=[.02,-.94];mark()};$('horse-scoop').onclick=()=>view(1.32,.23);
- $('horse-spin').onclick=()=>{spin=!spin;pressed('horse-spin',spin);mark()};$('horse-surface').onclick=()=>{solid=!solid;pressed('horse-surface',solid);pressed('horse-wire',wire);mark()};$('horse-wire').onclick=()=>{wire=!wire;pressed('horse-surface',solid);pressed('horse-wire',wire);mark()};$('horse-clay').onclick=()=>{clay=!clay;pressed('horse-clay',clay);mark()};$('horse-grid').onclick=()=>{grid=!grid;pressed('horse-grid',grid);mark()};
+ $('horse-favorite').onclick=()=>{view(2.05,-.12);zoom=2.45;pan=[.02,-.80];mark()};$('horse-scoop').onclick=()=>view(1.01,.18);
+ $('horse-spin').onclick=()=>{spin=!spin;pressed('horse-spin',spin);mark()};$('horse-wire').onclick=()=>{wire=!wire;pressed('horse-wire',wire);mark()};$('horse-surface').onclick=()=>{solid=!solid;pressed('horse-surface',solid);mark()};$('horse-clay').onclick=()=>{clay=!clay;pressed('horse-clay',clay);mark()};$('horse-grid').onclick=()=>{grid=!grid;pressed('horse-grid',grid);mark()};
  let pts=new Map(),prior=null;function local(e){let r=canvas.getBoundingClientRect();return [2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height]}
  function zoomAt(v,x,y){let old=zoom;zoom=clamp(zoom*v,.5,16);let ratio=zoom/old;pan=[x+(pan[0]-x)*ratio,y+(pan[1]-y)*ratio];mark()}
  canvas.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();let [x,y]=local(e);zoomAt(Math.exp(-e.deltaY*.009),x,y)},{passive:false});
