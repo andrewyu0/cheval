@@ -1,0 +1,1 @@
+const fs=require('fs'),vm=require('vm');global.document={getElementById:()=>({getContext:()=>null,hidden:true,textContent:''})};let s=fs.readFileSync('le-cheval.mjs','utf8')+'\n;globalThis.meshData={verts,n:faces.length};';vm.runInThisContext(s);let f=new Float32Array(meshData.verts);fs.writeFileSync('mesh.bin',Buffer.from(f.buffer));console.log(meshData.n,'triangles')

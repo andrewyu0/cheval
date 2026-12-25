@@ -25,3 +25,7 @@ The above links are citations, not bundled images. Different casts and enlargeme
 
 This clean repository replays archived source snapshots from a private iterative study. The commit dates are the dates of the export/commit replay, not the dates of the private original activity. `REVISIONS.md` lists the earlier source-release times and actual changes. The original archived model generator and its controls are retained at each replay commit; the standalone public UI is extracted and sanitized.
 
+
+## Checks and mesh output
+
+Run `node --test` from the repository root. This exercises the renderer entrypoint using a mocked WebGL interface; it is not a substitute for manual browser QA. Generate the packed triangle stream with `node scripts/export-mesh.cjs` (writes mesh.bin locally); each record is seven little-endian float32 values (x,y,z,nx,ny,nz,tone). It is a derived interpreted mesh, not a measurement. See RECONSTRUCTION.md for the editable primitives and assumptions.
